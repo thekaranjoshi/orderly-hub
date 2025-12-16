@@ -1,0 +1,54 @@
+export type UserRole = 'admin' | 'employee' | 'customer';
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: UserRole;
+  createdAt: string;
+}
+
+export interface Address {
+  id: string;
+  userId: string;
+  label: string;
+  addressText: string;
+  isDefault: boolean;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  description: string;
+  imageUrl: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export type OrderStatus = 'ordered' | 'packed' | 'dispatched' | 'in_transit' | 'delivered';
+
+export interface Order {
+  id: string;
+  userId: string;
+  addressId: string;
+  status: OrderStatus;
+  createdAt: string;
+  user?: User;
+  address?: Address;
+  items?: OrderItem[];
+}
+
+export interface OrderItem {
+  id: string;
+  orderId: string;
+  productId: string;
+  quantity: number;
+  product?: Product;
+}
+
+export interface CartItem {
+  productId: string;
+  quantity: number;
+  product: Product;
+}
