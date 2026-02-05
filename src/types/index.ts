@@ -3,7 +3,6 @@ export type UserRole = 'admin' | 'employee' | 'customer';
 export interface User {
   id: string;
   name: string;
-  email: string;
   phone: string;
   role: UserRole;
   createdAt: string;

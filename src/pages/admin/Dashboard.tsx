@@ -1,41 +1,72 @@
+import { useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { mockProducts, mockOrders, mockCustomers } from '@/data/mockData';
+import { productService } from '@/services/productService';
+import { orderService } from '@/services/orderService';
+import { customerService } from '@/services/customerService';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Package, ClipboardList, Users, TrendingUp } from 'lucide-react';
 
 const AdminDashboard = () => {
+  const [products, setProducts] = useState<any[]>([]);
+  const [orders, setOrders] = useState<any[]>([]);
+  const [customers, setCustomers] = useState<any[]>([]);
+
+  useEffect(() => {
+    const loadDashboard = async () => {
+      try {
+        const [productList, orderList, customerList] = await Promise.all([
+          productService.listAll(),
+          orderService.listAll(),
+          customerService.listCustomers(),
+        ]);
+
+        setProducts(productList);
+        setOrders(orderList);
+        setCustomers(customerList);
+      } catch (err) {
+        console.error('Failed to load dashboard data', err);
+      }
+    };
+
+    loadDashboard();
+  }, []);
+
+  const activeProducts = products.filter(p => p.isActive);
+  const pendingOrders = orders.filter(o => o.status !== 'delivered');
+  const deliveredOrders = orders.filter(o => o.status === 'delivered');
+
   const stats = [
     {
       title: 'Total Products',
-      value: mockProducts.length,
+      value: products.length,
       icon: <Package className="h-5 w-5" />,
-      description: `${mockProducts.filter(p => p.isActive).length} active`,
+      description: `${activeProducts.length} active`,
       color: 'text-blue-600 bg-blue-100',
     },
     {
       title: 'Total Orders',
-      value: mockOrders.length,
+      value: orders.length,
       icon: <ClipboardList className="h-5 w-5" />,
-      description: `${mockOrders.filter(o => o.status !== 'delivered').length} pending`,
+      description: `${pendingOrders.length} pending`,
       color: 'text-purple-600 bg-purple-100',
     },
     {
       title: 'Customers',
-      value: mockCustomers.length,
+      value: customers.length,
       icon: <Users className="h-5 w-5" />,
-      description: 'Registered users',
+      description: 'Registered customers',
       color: 'text-green-600 bg-green-100',
     },
     {
       title: 'Delivered',
-      value: mockOrders.filter(o => o.status === 'delivered').length,
+      value: deliveredOrders.length,
       icon: <TrendingUp className="h-5 w-5" />,
       description: 'Completed orders',
       color: 'text-orange-600 bg-orange-100',
     },
   ];
 
-  const recentOrders = mockOrders.slice(0, 5);
+  const recentOrders = orders.slice(0, 5);
 
   return (
     <DashboardLayout>
@@ -75,13 +106,19 @@ const AdminDashboard = () => {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-border">
-                    <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Order ID</th>
-                    <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Status</th>
-                    <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Date</th>
+                    <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                      Order ID
+                    </th>
+                    <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                      Status
+                    </th>
+                    <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                      Date
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {recentOrders.map((order) => (
+                  {recentOrders.map(order => (
                     <tr key={order.id} className="border-b border-border last:border-0">
                       <td className="py-3 px-4 text-sm font-medium">#{order.id}</td>
                       <td className="py-3 px-4">
@@ -94,6 +131,13 @@ const AdminDashboard = () => {
                       </td>
                     </tr>
                   ))}
+                  {recentOrders.length === 0 && (
+                    <tr>
+                      <td colSpan={3} className="text-center py-6 text-muted-foreground">
+                        No orders yet
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>

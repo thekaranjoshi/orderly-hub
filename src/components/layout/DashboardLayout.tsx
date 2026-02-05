@@ -48,7 +48,7 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   const navItems = user?.role === 'admin' ? adminNavItems : employeeNavItems;
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex h-screen">
       {/* Sidebar */}
       <aside className="hidden md:flex w-64 flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
         <div className="p-6 border-b border-sidebar-border">
@@ -84,7 +84,6 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium truncate">{user?.name}</p>
-              <p className="text-xs text-sidebar-foreground/70 truncate">{user?.email}</p>
             </div>
           </div>
           <Button
@@ -130,7 +129,7 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 bg-background">
+        <main className="flex-1 bg-background overflow-y-auto">
           {children}
         </main>
       </div>

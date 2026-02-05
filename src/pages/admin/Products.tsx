@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { mockProducts } from '@/data/mockData';
+import { useEffect } from 'react';
+import { productService } from '@/services/productService';
 import { Product } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,7 +22,7 @@ import { Plus, Pencil, Trash2, Search, Package } from 'lucide-react';
 import { toast } from 'sonner';
 
 const AdminProducts = () => {
-  const [products, setProducts] = useState<Product[]>(mockProducts);
+  const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -36,34 +37,48 @@ const AdminProducts = () => {
     p.name.toLowerCase().includes(search.toLowerCase())
   );
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!formData.name || !formData.description) {
-      toast.error('Please fill required fields');
-      return;
-    }
+  useEffect(() => {
+  productService
+    .listAll()
+    .then(setProducts)
+    .catch(() => toast.error('Failed to load products'));
+}, []);
 
+  const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+
+  if (!formData.name || !formData.description) {
+    toast.error('Please fill required fields');
+    return;
+  }
+
+  try {
     if (editingProduct) {
-      setProducts(products.map(p =>
-        p.id === editingProduct.id
-          ? { ...p, ...formData }
-          : p
-      ));
+      await productService.update(editingProduct.id, {
+        name: formData.name,
+        description: formData.description,
+        imageUrl: formData.imageUrl,
+        isActive: formData.isActive,
+      });
       toast.success('Product updated successfully');
     } else {
-      const newProduct: Product = {
-        id: String(Date.now()),
-        ...formData,
-        imageUrl: formData.imageUrl || 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400',
-        createdAt: new Date().toISOString(),
-      };
-      setProducts([...products, newProduct]);
+      await productService.create({
+        name: formData.name,
+        description: formData.description,
+        imageUrl: formData.imageUrl,
+        isActive: formData.isActive,
+      });
       toast.success('Product added successfully');
     }
 
+    const updated = await productService.listAll();
+    setProducts(updated);
     resetForm();
-  };
+
+  } catch {
+    toast.error('Failed to save product');
+  }
+};
 
   const resetForm = () => {
     setFormData({ name: '', description: '', imageUrl: '', isActive: true });
@@ -82,17 +97,17 @@ const AdminProducts = () => {
     setIsDialogOpen(true);
   };
 
-  const handleDelete = (id: string) => {
-    setProducts(products.filter(p => p.id !== id));
-    toast.success('Product deleted');
-  };
+  const handleDelete = async (id: string) => {
+  await productService.remove(id);
+  setProducts(await productService.listAll());
+  toast.success('Product deleted');
+};
 
-  const handleToggleActive = (id: string, isActive: boolean) => {
-    setProducts(products.map(p =>
-      p.id === id ? { ...p, isActive } : p
-    ));
-    toast.success(isActive ? 'Product activated' : 'Product deactivated');
-  };
+  const handleToggleActive = async (id: string, isActive: boolean) => {
+  await productService.update(id, { isActive });
+  setProducts(await productService.listAll());
+  toast.success(isActive ? 'Product activated' : 'Product deactivated');
+};
 
   return (
     <DashboardLayout>

@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Package, ArrowLeft, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { authService } from '@/services/authService';
 
 const Login = () => {
   const [phone, setPhone] = useState('');
@@ -15,14 +16,21 @@ const Login = () => {
   const { login, isLoading } = useAuth();
   const navigate = useNavigate();
 
-  const handlePhoneSubmit = (e: React.FormEvent) => {
+  const handlePhoneSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
     if (phone.length < 10) {
       toast.error('Please enter a valid phone number');
       return;
     }
-    setStep('otp');
-    toast.info('Use OTP: 1111 for demo');
+
+    try {
+      await authService.sendOtp(phone); // 👈 ADD THIS
+      setStep('otp');
+      toast.success('OTP sent to your phone');
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to send OTP');
+    }
   };
 
   const handleOtpSubmit = async (e: React.FormEvent) => {
@@ -117,12 +125,12 @@ const Login = () => {
                     placeholder="Enter 4-digit OTP"
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                    maxLength={4}
+                    maxLength={6}
                     className="text-center text-2xl tracking-widest"
                     required
                   />
                   <p className="text-xs text-muted-foreground text-center">
-                    Demo OTP: 1111
+                    Demo OTP: 111111
                   </p>
                 </div>
                 <Button type="submit" className="w-full" size="lg" disabled={isLoading}>

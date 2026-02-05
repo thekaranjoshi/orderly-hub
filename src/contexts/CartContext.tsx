@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, ReactNode, useEffect } from 'react';
 import { CartItem, Product } from '@/types';
 
 interface CartContextType {
@@ -14,6 +14,17 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [items, setItems] = useState<CartItem[]>([]);
+
+  useEffect(() => {
+  const stored = localStorage.getItem('cart');
+  if (stored) {
+    setItems(JSON.parse(stored));
+  }
+}, []);
+
+useEffect(() => {
+  localStorage.setItem('cart', JSON.stringify(items));
+}, [items]);
 
   const addItem = useCallback((product: Product, quantity = 1) => {
     setItems(prev => {
@@ -46,8 +57,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [removeItem]);
 
   const clearCart = useCallback(() => {
-    setItems([]);
-  }, []);
+  setItems([]);
+  localStorage.removeItem('cart');
+}, []);
 
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
 

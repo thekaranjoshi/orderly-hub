@@ -73,7 +73,7 @@ const Landing = () => {
               </Link>
             </div>
             <p className="mt-6 text-sm text-primary-foreground/60">
-              Demo credentials: Phone 1000000001 (Admin), 1000000002 (Employee), 1000000003 (Customer) • OTP: 1111
+              Demo credentials: Phone 1000000001 (Admin), 1000000002 (Employee), 1000000003 (Customer) • OTP: 111111
             </p>
           </div>
         </div>

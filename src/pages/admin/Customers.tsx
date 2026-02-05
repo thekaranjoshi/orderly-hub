@@ -1,25 +1,56 @@
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { mockCustomers, mockAddresses, mockOrders } from '@/data/mockData';
+import { useEffect, useState } from 'react';
+import { customerService } from '@/services/customerService';
+import { orderService } from '@/services/orderService';
+import { addressService } from '@/services/addressService';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Search, User, Mail, Phone, MapPin, Package } from 'lucide-react';
-import { useState } from 'react';
 
 const AdminCustomers = () => {
   const [search, setSearch] = useState('');
+  const [customers, setCustomers] = useState<any[]>([]);
+  const [addresses, setAddresses] = useState<any[]>([]);
+  const [orders, setOrders] = useState<any[]>([]);
 
-  const filteredCustomers = mockCustomers.filter(c =>
-    c.name.toLowerCase().includes(search.toLowerCase()) ||
-    c.email.toLowerCase().includes(search.toLowerCase()) ||
-    c.phone.includes(search)
-  );
+  const filteredCustomers = customers.filter(c =>
+  c.name.toLowerCase().includes(search.toLowerCase()) ||
+  c.phone.includes(search)
+);
 
   const getCustomerAddresses = (userId: string) =>
-    mockAddresses.filter(a => a.userId === userId);
+  addresses.filter(a => a.userId === userId);
 
   const getCustomerOrderCount = (userId: string) =>
-    mockOrders.filter(o => o.userId === userId).length;
+  orders.filter(o => o.userId === userId).length;
+
+  useEffect(() => {
+  const loadData = async () => {
+    try {
+      const [customersData, ordersData] = await Promise.all([
+        customerService.listCustomers(),   // only role === 'customer'
+        orderService.listAll(),
+      ]);
+
+      setCustomers(customersData);
+      setOrders(ordersData);
+
+      // load addresses for all customers
+      const addressPromises = customersData.map(c =>
+        addressService.listByUser(c.id)
+      );
+
+      const addressResults = await Promise.all(addressPromises);
+      setAddresses(addressResults.flat());
+
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  loadData();
+}, []);
 
   return (
     <DashboardLayout>
@@ -63,10 +94,6 @@ const AdminCustomers = () => {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <div className="flex items-center gap-2 text-sm">
-                    <Mail className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-muted-foreground truncate">{customer.email}</span>
-                  </div>
                   <div className="flex items-center gap-2 text-sm">
                     <Phone className="h-4 w-4 text-muted-foreground" />
                     <span className="text-muted-foreground">{customer.phone}</span>

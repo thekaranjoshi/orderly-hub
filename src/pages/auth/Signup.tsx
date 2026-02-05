@@ -13,7 +13,6 @@ const Signup = () => {
   const location = useLocation();
   const [formData, setFormData] = useState({
     name: '',
-    email: '',
     phone: (location.state as any)?.phone || '',
     address: '',
   });
@@ -23,7 +22,7 @@ const Signup = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.name || !formData.email || !formData.phone || !formData.address) {
+    if (!formData.name || !formData.phone || !formData.address) {
       toast.error('Please fill all fields');
       return;
     }
@@ -71,18 +70,6 @@ const Signup = () => {
                   placeholder="Enter your full name"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  required
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="Enter your email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   required
                 />
               </div>

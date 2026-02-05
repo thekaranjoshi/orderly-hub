@@ -1,6 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { mockOrders, mockOrderItems, mockProducts, mockAddresses, mockCustomers } from '@/data/mockData';
 import { OrderStatus } from '@/types';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,6 +9,10 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { ChevronDown, Search, Package, MapPin, User } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
+import { orderService } from '@/services/orderService';
+import { productService } from '@/services/productService';
+import { addressService } from '@/services/addressService';
+import { customerService } from '@/services/customerService';
 
 const statusColors: Record<OrderStatus, string> = {
   ordered: 'bg-blue-100 text-blue-700',
@@ -28,19 +31,73 @@ const statusLabels: Record<OrderStatus, string> = {
 };
 
 const EmployeeOrders = () => {
-  const [orders, setOrders] = useState(mockOrders);
+  const [orders, setOrders] = useState<any[]>([]);
+  const [orderItems, setOrderItems] = useState<Record<string, any[]>>({});
+  const [addresses, setAddresses] = useState<Record<string, any>>({});
+  const [products, setProducts] = useState<Record<string, any>>({});
+  const [customers, setCustomers] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [expandedOrders, setExpandedOrders] = useState<string[]>([]);
 
-  const filteredOrders = orders
-    .filter(o => {
-      if (search) {
-        const customer = mockCustomers.find(c => c.id === o.userId);
-        return o.id.includes(search) || customer?.name.toLowerCase().includes(search.toLowerCase());
+  useEffect(() => {
+  const loadData = async () => {
+    try {
+      // 1. Orders
+      const ordersData = await orderService.listAll();
+      setOrders(ordersData);
+
+      // 2. Customers
+      const customerList = await customerService.listAll();
+      setCustomers(customerList);
+
+      // 3. Products
+      const productList = await productService.listAll();
+      const productMap: Record<string, any> = {};
+      productList.forEach(p => (productMap[p.id] = p));
+      setProducts(productMap);
+
+      // 4. Order items & addresses
+      const itemsMap: Record<string, any[]> = {};
+      const addressMap: Record<string, any> = {};
+
+      for (const order of ordersData) {
+        itemsMap[order.id] = await orderService.getItemsByOrder(order.id);
+
+        if (!addressMap[order.addressId]) {
+          const userAddresses = await addressService.listByUser(order.userId);
+          userAddresses.forEach(a => {
+            addressMap[a.id] = a;
+          });
+        }
       }
-      return true;
-    })
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+      setOrderItems(itemsMap);
+      setAddresses(addressMap);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  loadData();
+}, []);
+
+  const filteredOrders = orders
+  .filter(order => {
+    if (!search.trim()) return true;
+
+    const q = search.toLowerCase();
+    const customer = customers.find(c => c.id === order.userId);
+
+    return (
+      order.id.toLowerCase().includes(q) ||
+      customer?.name?.toLowerCase().includes(q)
+    );
+  })
+  .sort(
+    (a, b) =>
+      new Date(b.createdAt).getTime() -
+      new Date(a.createdAt).getTime()
+  );
 
   const toggleOrder = (orderId: string) => {
     setExpandedOrders(prev =>
@@ -50,24 +107,21 @@ const EmployeeOrders = () => {
     );
   };
 
-  const updateStatus = (orderId: string, newStatus: OrderStatus) => {
-    setOrders(orders.map(o =>
-      o.id === orderId ? { ...o, status: newStatus } : o
-    ));
-    toast.success(`Order status updated to ${statusLabels[newStatus]}`);
-  };
+  const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
+  await orderService.updateStatus(orderId, newStatus);
+  setOrders(await orderService.listAll());
+  toast.success(`Order status updated to ${statusLabels[newStatus]}`);
+};
 
-  const getOrderItems = (orderId: string) => {
-    return mockOrderItems
-      .filter(item => item.orderId === orderId)
-      .map(item => ({
-        ...item,
-        product: mockProducts.find(p => p.id === item.productId),
-      }));
-  };
+  const getOrderItems = (orderId: string) =>
+  (orderItems[orderId] || []).map(item => ({
+    ...item,
+    product: products[item.productId],
+  }));
 
-  const getCustomer = (userId: string) => mockCustomers.find(c => c.id === userId);
-  const getAddress = (addressId: string) => mockAddresses.find(a => a.id === addressId);
+  const getCustomer = (userId: string) =>
+  customers.find(c => c.id === userId);
+  const getAddress = (addressId: string) => addresses[addressId];
 
   return (
     <DashboardLayout>

@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Header } from '@/components/layout/Header';
 import { useCart } from '@/contexts/CartContext';
-import { mockProducts } from '@/data/mockData';
+import { productService } from '@/services/productService';
 import { Product } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,10 +17,21 @@ import {
 
 const Products = () => {
   const [search, setSearch] = useState('');
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+
   const { addItem, items, updateQuantity } = useCart();
-  
-  const activeProducts = mockProducts.filter(p => p.isActive);
-  const filteredProducts = activeProducts.filter(p =>
+
+  // 🔹 Load products from Supabase
+  useEffect(() => {
+    productService
+      .listActive()
+      .then(setProducts)
+      .catch(() => toast.error('Failed to load products'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const filteredProducts = products.filter(p =>
     p.name.toLowerCase().includes(search.toLowerCase())
   );
 
@@ -50,11 +61,13 @@ const Products = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      
+
       <main className="container py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-foreground mb-2">Products</h1>
-          <p className="text-muted-foreground">Browse our catalog and add items to your cart</p>
+          <p className="text-muted-foreground">
+            Browse our catalog and add items to your cart
+          </p>
         </div>
 
         <div className="relative mb-8 max-w-md">
@@ -67,12 +80,23 @@ const Products = () => {
           />
         </div>
 
+        {/* 🔹 Loading state */}
+        {loading && (
+          <p className="text-muted-foreground mb-6">
+            Loading products...
+          </p>
+        )}
+
+        {/* 🔹 Products grid */}
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filteredProducts.map((product) => {
             const quantity = getCartQuantity(product.id);
-            
+
             return (
-              <Card key={product.id} className="group overflow-hidden hover:shadow-lg transition-shadow">
+              <Card
+                key={product.id}
+                className="group overflow-hidden hover:shadow-lg transition-shadow"
+              >
                 <div className="aspect-square relative overflow-hidden bg-muted">
                   <img
                     src={product.imageUrl}
@@ -85,6 +109,7 @@ const Products = () => {
                     </Badge>
                   )}
                 </div>
+
                 <CardContent className="p-4">
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -96,7 +121,7 @@ const Products = () => {
                       <p className="text-sm">{product.description}</p>
                     </TooltipContent>
                   </Tooltip>
-                  
+
                   <p className="text-sm text-muted-foreground line-clamp-2 mb-4 h-10">
                     {product.description}
                   </p>
@@ -114,7 +139,9 @@ const Products = () => {
                       <Button
                         variant="outline"
                         size="icon"
-                        onClick={() => handleQuantityChange(product, quantity - 1)}
+                        onClick={() =>
+                          handleQuantityChange(product, quantity - 1)
+                        }
                       >
                         <Minus className="h-4 w-4" />
                       </Button>
@@ -122,13 +149,20 @@ const Products = () => {
                         type="number"
                         min="0"
                         value={quantity}
-                        onChange={(e) => handleQuantityChange(product, parseInt(e.target.value) || 0)}
+                        onChange={(e) =>
+                          handleQuantityChange(
+                            product,
+                            parseInt(e.target.value) || 0
+                          )
+                        }
                         className="w-16 text-center"
                       />
                       <Button
                         variant="outline"
                         size="icon"
-                        onClick={() => handleQuantityChange(product, quantity + 1)}
+                        onClick={() =>
+                          handleQuantityChange(product, quantity + 1)
+                        }
                       >
                         <Plus className="h-4 w-4" />
                       </Button>
@@ -140,7 +174,8 @@ const Products = () => {
           })}
         </div>
 
-        {filteredProducts.length === 0 && (
+        {/* 🔹 Empty state */}
+        {!loading && filteredProducts.length === 0 && (
           <div className="text-center py-12">
             <p className="text-muted-foreground">No products found</p>
           </div>

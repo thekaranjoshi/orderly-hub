@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Header } from '@/components/layout/Header';
 import { useAuth } from '@/contexts/AuthContext';
-import { mockAddresses } from '@/data/mockData';
+import { addressService } from '@/services/addressService';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,52 +14,80 @@ import { toast } from 'sonner';
 
 const Profile = () => {
   const { user } = useAuth();
-  const [addresses, setAddresses] = useState(mockAddresses.filter(a => a.userId === user?.id));
-  const [isEditing, setIsEditing] = useState(false);
-  const [showAddAddress, setShowAddAddress] = useState(false);
-  const [newAddress, setNewAddress] = useState({ label: '', addressText: '' });
-  const [profile, setProfile] = useState({
-    name: user?.name || '',
-    email: user?.email || '',
-  });
+const [addresses, setAddresses] = useState<any[]>([]);
+const [isEditing, setIsEditing] = useState(false);
+const [showAddAddress, setShowAddAddress] = useState(false);
+const [newAddress, setNewAddress] = useState({ label: '', addressText: '' });
 
-  const handleSaveProfile = () => {
-    toast.success('Profile updated successfully');
-    setIsEditing(false);
+const [profile, setProfile] = useState({
+  name: user?.name || '',
+});
+
+useEffect(() => {
+  if (!user) return;
+
+  const loadAddresses = async () => {
+    try {
+      const data = await addressService.listByUser(user.id);
+      setAddresses(data);
+    } catch {
+      toast.error('Failed to load addresses');
+    }
   };
 
-  const handleAddAddress = () => {
-    if (!newAddress.label || !newAddress.addressText) {
-      toast.error('Please fill all address fields');
-      return;
-    }
-    
-    const newAddr = {
-      id: String(Date.now()),
-      userId: user?.id || '',
+  loadAddresses();
+}, [user]);
+
+  const handleSaveProfile = () => {
+  toast.success('Profile updated successfully');
+  setIsEditing(false);
+};
+
+  const handleAddAddress = async () => {
+  if (!newAddress.label || !newAddress.addressText) {
+    toast.error('Please fill all address fields');
+    return;
+  }
+
+  try {
+    await addressService.create({
+      userId: user!.id,
       label: newAddress.label,
       addressText: newAddress.addressText,
       isDefault: addresses.length === 0,
-    };
-    
-    setAddresses([...addresses, newAddr]);
+    });
+
+    const updated = await addressService.listByUser(user!.id);
+    setAddresses(updated);
+
     setNewAddress({ label: '', addressText: '' });
     setShowAddAddress(false);
     toast.success('Address added successfully');
-  };
+  } catch {
+    toast.error('Failed to add address');
+  }
+};
 
-  const handleDeleteAddress = (id: string) => {
+  const handleDeleteAddress = async (id: string) => {
+  try {
+    await addressService.delete(id);
     setAddresses(addresses.filter(a => a.id !== id));
     toast.success('Address deleted');
-  };
+  } catch {
+    toast.error('Failed to delete address');
+  }
+};
 
-  const handleSetDefault = (id: string) => {
-    setAddresses(addresses.map(a => ({
-      ...a,
-      isDefault: a.id === id,
-    })));
+  const handleSetDefault = async (id: string) => {
+  try {
+    await addressService.setDefault(id, user!.id);
+    const updated = await addressService.listByUser(user!.id);
+    setAddresses(updated);
     toast.success('Default address updated');
-  };
+  } catch {
+    toast.error('Failed to update default address');
+  }
+};
 
   return (
     <div className="min-h-screen bg-background">
@@ -100,15 +128,6 @@ const Profile = () => {
                         onChange={(e) => setProfile({ ...profile, name: e.target.value })}
                       />
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="email">Email</Label>
-                      <Input
-                        id="email"
-                        type="email"
-                        value={profile.email}
-                        onChange={(e) => setProfile({ ...profile, email: e.target.value })}
-                      />
-                    </div>
                   </div>
                   <div className="space-y-2">
                     <Label>Phone Number</Label>
@@ -127,10 +146,6 @@ const Profile = () => {
                     <span className="font-medium">{profile.name}</span>
                   </div>
                   <Separator />
-                  <div className="flex justify-between py-2">
-                    <span className="text-muted-foreground">Email</span>
-                    <span className="font-medium">{profile.email}</span>
-                  </div>
                   <Separator />
                   <div className="flex justify-between py-2">
                     <span className="text-muted-foreground">Phone</span>

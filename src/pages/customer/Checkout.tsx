@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { mockAddresses } from '@/data/mockData';
+import { addressService } from '@/services/addressService';
+import { orderService } from '@/services/orderService';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,9 +19,10 @@ const Checkout = () => {
   const { items, clearCart, totalItems } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
-  
-  const userAddresses = mockAddresses.filter(a => a.userId === user?.id);
-  
+  const [addresses, setAddresses] = useState<any[]>([]);
+
+  const userAddresses = addresses;
+
   const [selectedAddressId, setSelectedAddressId] = useState(
     userAddresses.find(a => a.isDefault)?.id || userAddresses[0]?.id || ''
   );
@@ -33,28 +35,87 @@ const Checkout = () => {
     return null;
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!selectedAddressId && !newAddress.addressText) {
-      toast.error('Please select or enter a delivery address');
-      return;
+  useEffect(() => {
+  if (!user) return;
+
+  const loadAddresses = async () => {
+    try {
+      const data = await addressService.listByUser(user.id);
+      setAddresses(data);
+
+      // auto-select default or first
+      const defaultAddr = data.find(a => a.isDefault);
+      if (defaultAddr) setSelectedAddressId(defaultAddr.id);
+      else if (data[0]) setSelectedAddressId(data[0].id);
+
+      setShowNewAddress(data.length === 0);
+    } catch {
+      toast.error('Failed to load addresses');
     }
-    
-    setIsSubmitting(true);
-    
-    // Simulate order placement
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
+  };
+
+  loadAddresses();
+}, [user]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+
+  if (!user) {
+    toast.error('Please login');
+    return;
+  }
+
+  setIsSubmitting(true);
+
+  try {
+    let addressId = selectedAddressId;
+
+    // If user entered new address → save to DB
+    if (!addressId) {
+      if (!newAddress.addressText) {
+        toast.error('Please enter delivery address');
+        setIsSubmitting(false);
+        return;
+      }
+
+      await addressService.create({
+        userId: user.id,
+        label: newAddress.label || 'Address',
+        addressText: newAddress.addressText,
+        isDefault: addresses.length === 0,
+      });
+
+      // reload addresses
+      const updated = await addressService.listByUser(user.id);
+      setAddresses(updated);
+      addressId = updated[0].id;
+    }
+
+    // 🔴 PLACE ORDER (REAL)
+    await orderService.create({
+      userId: user.id,
+      addressId,
+      items: items.map(i => ({
+        productId: i.product.id,
+        quantity: i.quantity,
+      })),
+    });
+
     clearCart();
     toast.success('Order placed successfully!');
     navigate('/orders');
-  };
+
+  } catch (err) {
+    console.error(err);
+    toast.error('Failed to place order');
+  } finally {
+    setIsSubmitting(false);
+  }
+};
 
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      
       <main className="container py-8 max-w-4xl">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-foreground mb-2">Checkout</h1>
@@ -157,10 +218,6 @@ const Checkout = () => {
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Phone</span>
                     <span className="font-medium">{user?.phone}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Email</span>
-                    <span className="font-medium">{user?.email}</span>
                   </div>
                 </CardContent>
               </Card>

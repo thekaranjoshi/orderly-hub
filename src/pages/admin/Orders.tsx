@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { mockOrders, mockOrderItems, mockProducts, mockAddresses, mockCustomers } from '@/data/mockData';
+import { customerService } from '@/services/customerService';
+import { addressService } from '@/services/addressService';
+import { orderService } from '@/services/orderService';
+import { productService } from '@/services/productService';
 import { OrderStatus } from '@/types';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -29,21 +31,51 @@ const statusLabels: Record<OrderStatus, string> = {
 };
 
 const AdminOrders = () => {
-  const [orders, setOrders] = useState(mockOrders);
+  const [orders, setOrders] = useState<any[]>([]);
+  const [orderItems, setOrderItems] = useState<Record<string, any[]>>({});
+  const [addresses, setAddresses] = useState<Record<string, any>>({});
+  const [products, setProducts] = useState<Record<string, any>>({});
   const [search, setSearch] = useState('');
+  const [customers, setCustomers] = useState<any[]>([]);
   const [customerFilter, setCustomerFilter] = useState<string>('all');
   const [expandedOrders, setExpandedOrders] = useState<string[]>([]);
+  const customerOnlyUsers = customers.filter(u => u.role === 'customer');
+
+  const getCustomer = (userId: string) =>
+  customerOnlyUsers.find(c => c.id === userId);
+  const getAddress = (addressId: string) =>
+  addresses[addressId];
+
+  useEffect(() => {
+  customerService.listAll().then(setCustomers);
+}, []);
 
   const filteredOrders = orders
-    .filter(o => {
-      if (customerFilter !== 'all' && o.userId !== customerFilter) return false;
-      if (search) {
-        const customer = mockCustomers.find(c => c.id === o.userId);
-        return o.id.includes(search) || customer?.name.toLowerCase().includes(search.toLowerCase());
-      }
-      return true;
-    })
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  .filter(order => {
+    const customer = getCustomer(order.userId);
+
+    // dropdown filter
+    if (customerFilter !== 'all' && order.userId !== customerFilter) {
+      return false;
+    }
+
+    // search filter
+    if (search.trim()) {
+      const q = search.toLowerCase();
+
+      return (
+        order.id.toLowerCase().includes(q) ||
+        customer?.name?.toLowerCase().includes(q)
+      );
+    }
+
+    return true;
+  })
+  .sort(
+    (a, b) =>
+      new Date(b.createdAt).getTime() -
+      new Date(a.createdAt).getTime()
+  );
 
   const toggleOrder = (orderId: string) => {
     setExpandedOrders(prev =>
@@ -53,24 +85,55 @@ const AdminOrders = () => {
     );
   };
 
-  const updateStatus = (orderId: string, newStatus: OrderStatus) => {
-    setOrders(orders.map(o =>
-      o.id === orderId ? { ...o, status: newStatus } : o
-    ));
-    toast.success(`Order status updated to ${statusLabels[newStatus]}`);
+  useEffect(() => {
+  const loadData = async () => {
+    try {
+      // 1. Orders
+      const ordersData = await orderService.listAll();
+      setOrders(ordersData);
+
+      // 2. Products
+      const productList = await productService.listAll();
+      const productMap: Record<string, any> = {};
+      productList.forEach(p => (productMap[p.id] = p));
+      setProducts(productMap);
+
+      // 3. Order items & addresses
+      const itemsMap: Record<string, any[]> = {};
+      const addressMap: Record<string, any> = {};
+
+      for (const order of ordersData) {
+        itemsMap[order.id] = await orderService.getItemsByOrder(order.id);
+
+        if (!addressMap[order.addressId]) {
+          const userAddresses = await addressService.listByUser(order.userId);
+          userAddresses.forEach(a => {
+            addressMap[a.id] = a;
+          });
+        }
+      }
+
+      setOrderItems(itemsMap);
+      setAddresses(addressMap);
+    } catch (err) {
+      console.error(err);
+    }
   };
 
-  const getOrderItems = (orderId: string) => {
-    return mockOrderItems
-      .filter(item => item.orderId === orderId)
-      .map(item => ({
-        ...item,
-        product: mockProducts.find(p => p.id === item.productId),
-      }));
-  };
+  loadData();
+}, []);
 
-  const getCustomer = (userId: string) => mockCustomers.find(c => c.id === userId);
-  const getAddress = (addressId: string) => mockAddresses.find(a => a.id === addressId);
+  const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
+  await orderService.updateStatus(orderId, newStatus);
+  setOrders(await orderService.listAll());
+  toast.success(`Order status updated to ${statusLabels[newStatus]}`);
+};
+
+  const getOrderItems = (orderId: string) =>
+  (orderItems[orderId] || []).map(item => ({
+    ...item,
+    product: products[item.productId],
+  }));
 
   return (
     <DashboardLayout>
@@ -97,7 +160,7 @@ const AdminOrders = () => {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Customers</SelectItem>
-              {mockCustomers.map(customer => (
+              {customerOnlyUsers.map(customer => (
                 <SelectItem key={customer.id} value={customer.id}>
                   {customer.name}
                 </SelectItem>
@@ -146,7 +209,6 @@ const AdminOrders = () => {
                       </div>
                     </CardHeader>
                   </CollapsibleTrigger>
-                  
                   <CollapsibleContent>
                     <CardContent className="pt-0 space-y-4">
                       {/* Customer & Address */}

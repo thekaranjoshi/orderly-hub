@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Header } from '@/components/layout/Header';
 import { useAuth } from '@/contexts/AuthContext';
-import { mockOrders, mockOrderItems, mockProducts, mockAddresses } from '@/data/mockData';
 import { OrderStatus } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Package, ChevronDown, MapPin, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
+import { orderService } from '@/services/orderService';
+import { addressService } from '@/services/addressService';
+import { productService } from '@/services/productService';
 
 const statusColors: Record<OrderStatus, string> = {
   ordered: 'bg-blue-100 text-blue-700 border-blue-200',
@@ -29,10 +31,56 @@ const statusLabels: Record<OrderStatus, string> = {
 const CustomerOrders = () => {
   const { user } = useAuth();
   const [expandedOrders, setExpandedOrders] = useState<string[]>([]);
+  const [orders, setOrders] = useState<any[]>([]);
+  const [orderItems, setOrderItems] = useState<Record<string, any[]>>({});
+  const [addresses, setAddresses] = useState<Record<string, any>>({});
+  const [products, setProducts] = useState<Record<string, any>>({});
 
-  const userOrders = mockOrders
-    .filter(o => o.userId === user?.id)
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  useEffect(() => {
+  if (!user) return;
+
+  const loadOrders = async () => {
+    try {
+      // 1. Load user orders
+      const ordersData = await orderService.listByUser(user.id);
+      setOrders(ordersData);
+
+      // 2. Load products once
+      const productList = await productService.listAll();
+      const productMap: Record<string, any> = {};
+      productList.forEach(p => (productMap[p.id] = p));
+      setProducts(productMap);
+
+      // 3. Load order items & addresses
+      const itemsMap: Record<string, any[]> = {};
+      const addressMap: Record<string, any> = {};
+
+      for (const order of ordersData) {
+        itemsMap[order.id] = await orderService.getItemsByOrder(order.id);
+
+        if (!addressMap[order.addressId]) {
+          const userAddresses = await addressService.listByUser(order.userId);
+          userAddresses.forEach(a => {
+            addressMap[a.id] = a;
+          });
+        }
+      }
+
+      setOrderItems(itemsMap);
+      setAddresses(addressMap);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  loadOrders();
+}, [user]);
+
+  const userOrders = orders.sort(
+  (a, b) =>
+    new Date(b.createdAt).getTime() -
+    new Date(a.createdAt).getTime()
+);
 
   const toggleOrder = (orderId: string) => {
     setExpandedOrders(prev =>
@@ -42,18 +90,13 @@ const CustomerOrders = () => {
     );
   };
 
-  const getOrderItems = (orderId: string) => {
-    return mockOrderItems
-      .filter(item => item.orderId === orderId)
-      .map(item => ({
-        ...item,
-        product: mockProducts.find(p => p.id === item.productId),
-      }));
-  };
+  const getOrderItems = (orderId: string) =>
+  (orderItems[orderId] || []).map(item => ({
+    ...item,
+    product: products[item.productId],
+  }));
 
-  const getAddress = (addressId: string) => {
-    return mockAddresses.find(a => a.id === addressId);
-  };
+  const getAddress = (addressId: string) => addresses[addressId];
 
   if (userOrders.length === 0) {
     return (
