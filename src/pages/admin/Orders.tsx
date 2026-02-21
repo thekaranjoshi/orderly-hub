@@ -13,6 +13,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { ChevronDown, Search, Package, MapPin, User } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
+import { canTransitionOrderStatus } from '@/lib/orderStatus';
 
 const statusColors: Record<OrderStatus, string> = {
   ordered: 'bg-blue-100 text-blue-700',
@@ -123,10 +124,19 @@ const AdminOrders = () => {
   loadData();
 }, []);
 
-  const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
-  await orderService.updateStatus(orderId, newStatus);
-  setOrders(await orderService.listAll());
-  toast.success(`Order status updated to ${statusLabels[newStatus]}`);
+  const updateStatus = async (orderId: string, currentStatus: OrderStatus, newStatus: OrderStatus) => {
+  if (!canTransitionOrderStatus(currentStatus, newStatus)) {
+    toast.error('Please update status in sequence');
+    return;
+  }
+
+  try {
+    await orderService.updateStatus(orderId, newStatus);
+    setOrders(await orderService.listAll());
+    toast.success(`Order status updated to ${statusLabels[newStatus]}`);
+  } catch {
+    toast.error('Please update status in sequence');
+  }
 };
 
   const getOrderItems = (orderId: string) =>
@@ -237,18 +247,31 @@ const AdminOrders = () => {
                         <span className="text-sm font-medium">Update Status:</span>
                         <Select
                           value={order.status}
-                          onValueChange={(value) => updateStatus(order.id, value as OrderStatus)}
+                          onValueChange={(value) => updateStatus(order.id, order.status, value as OrderStatus)}
                         >
                           <SelectTrigger className="w-40">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
                             {Object.entries(statusLabels).map(([value, label]) => (
-                              <SelectItem key={value} value={value}>{label}</SelectItem>
+                              <SelectItem
+                                key={value}
+                                value={value}
+                                disabled={!canTransitionOrderStatus(order.status, value as OrderStatus)}
+                              >
+                                {label}
+                              </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
                       </div>
+
+                      {order.comment && (
+                        <div className="p-3 rounded-lg border border-border">
+                          <p className="text-sm font-medium mb-1">Employee Comment</p>
+                          <p className="text-sm text-muted-foreground whitespace-pre-wrap">{order.comment}</p>
+                        </div>
+                      )}
 
                       {/* Order Items */}
                       <div>

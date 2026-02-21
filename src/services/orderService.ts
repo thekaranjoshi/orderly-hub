@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
-import { Order, OrderItem } from '@/types';
+import { Order, OrderItem, OrderStatus } from '@/types';
+import { canTransitionOrderStatus } from '@/lib/orderStatus';
 
 export const orderService = {
   create: async (payload: {
@@ -47,6 +48,7 @@ export const orderService = {
       userId: o.user_id,
       addressId: o.address_id,
       status: o.status,
+      comment: o.comment ?? '',
       createdAt: o.created_at,
     }));
   },
@@ -65,6 +67,7 @@ export const orderService = {
     userId: o.user_id,
     addressId: o.address_id,
     status: o.status,
+    comment: o.comment ?? '',
     createdAt: o.created_at,
   }));
 },
@@ -85,10 +88,32 @@ export const orderService = {
     }));
   },
 
-  updateStatus: async (orderId: string, status: string) => {
+  updateStatus: async (orderId: string, status: OrderStatus) => {
+    const { data: currentOrder, error: currentOrderError } = await supabase
+      .from('orders')
+      .select('status')
+      .eq('id', orderId)
+      .single();
+
+    if (currentOrderError) throw currentOrderError;
+
+    const currentStatus = currentOrder.status as OrderStatus;
+    if (!canTransitionOrderStatus(currentStatus, status)) {
+      throw new Error('Invalid order status transition');
+    }
+
     const { error } = await supabase
       .from('orders')
       .update({ status })
+      .eq('id', orderId);
+
+    if (error) throw error;
+  },
+
+  updateComment: async (orderId: string, comment: string) => {
+    const { error } = await supabase
+      .from('orders')
+      .update({ comment: comment.trim() })
       .eq('id', orderId);
 
     if (error) throw error;

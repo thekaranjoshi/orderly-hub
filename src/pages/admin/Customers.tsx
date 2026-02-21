@@ -5,14 +5,25 @@ import { orderService } from '@/services/orderService';
 import { addressService } from '@/services/addressService';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Search, User, Mail, Phone, MapPin, Package } from 'lucide-react';
+import { Search, User, Phone, MapPin, Package, Plus } from 'lucide-react';
+import { toast } from 'sonner';
 
 const AdminCustomers = () => {
   const [search, setSearch] = useState('');
   const [customers, setCustomers] = useState<any[]>([]);
   const [addresses, setAddresses] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
+  const [newCustomer, setNewCustomer] = useState({
+    name: '',
+    phone: '',
+    addressLabel: 'Primary',
+    addressText: '',
+  });
 
   const filteredCustomers = customers.filter(c =>
   c.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -25,7 +36,6 @@ const AdminCustomers = () => {
   const getCustomerOrderCount = (userId: string) =>
   orders.filter(o => o.userId === userId).length;
 
-  useEffect(() => {
   const loadData = async () => {
     try {
       const [customersData, ordersData] = await Promise.all([
@@ -46,18 +56,111 @@ const AdminCustomers = () => {
 
     } catch (err) {
       console.error(err);
+      toast.error('Failed to load customer data');
     }
   };
 
+  useEffect(() => {
   loadData();
 }, []);
+
+  const handleAddCustomer = async () => {
+    const name = newCustomer.name.trim();
+    const phone = newCustomer.phone.trim();
+    const addressLabel = newCustomer.addressLabel.trim() || 'Primary';
+    const addressText = newCustomer.addressText.trim();
+
+    if (!name || !phone || !addressText) {
+      toast.error('Please fill name, phone, and address');
+      return;
+    }
+
+    try {
+      const createdCustomer = await customerService.createCustomer({ name, phone });
+      await addressService.create({
+        userId: createdCustomer.id,
+        label: addressLabel,
+        addressText,
+        isDefault: true,
+      });
+
+      await loadData();
+      setNewCustomer({
+        name: '',
+        phone: '',
+        addressLabel: 'Primary',
+        addressText: '',
+      });
+      setAddDialogOpen(false);
+      toast.success('Customer added successfully');
+    } catch (error) {
+      console.error(error);
+      toast.error('Failed to add customer');
+    }
+  };
 
   return (
     <DashboardLayout>
       <div className="p-6 lg:p-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground mb-2">Customers</h1>
-          <p className="text-muted-foreground">View registered customers</p>
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-foreground mb-2">Customers</h1>
+            <p className="text-muted-foreground">View registered customers</p>
+          </div>
+          <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="h-4 w-4" />
+                Add Customer
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>Add Customer</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="customer-name">Customer Name</Label>
+                  <Input
+                    id="customer-name"
+                    value={newCustomer.name}
+                    onChange={(e) => setNewCustomer((prev) => ({ ...prev, name: e.target.value }))}
+                    placeholder="Enter customer name"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="customer-phone">Phone</Label>
+                  <Input
+                    id="customer-phone"
+                    value={newCustomer.phone}
+                    onChange={(e) => setNewCustomer((prev) => ({ ...prev, phone: e.target.value }))}
+                    placeholder="Enter phone number"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="customer-address-label">Address Label</Label>
+                  <Input
+                    id="customer-address-label"
+                    value={newCustomer.addressLabel}
+                    onChange={(e) => setNewCustomer((prev) => ({ ...prev, addressLabel: e.target.value }))}
+                    placeholder="e.g. Home"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="customer-address">Address</Label>
+                  <Input
+                    id="customer-address"
+                    value={newCustomer.addressText}
+                    onChange={(e) => setNewCustomer((prev) => ({ ...prev, addressText: e.target.value }))}
+                    placeholder="Enter full address"
+                  />
+                </div>
+                <Button className="w-full" onClick={handleAddCustomer}>
+                  Save Customer
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
 
         {/* Search */}

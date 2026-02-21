@@ -9,6 +9,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (phone: string, otp: string) => Promise<{ success: boolean; error?: string; needsSignup?: boolean }>;
   signup: (data: SignupData) => Promise<{ success: boolean; error?: string }>;
+  updateProfile: (data: { name: string }) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
 }
 
@@ -67,9 +68,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setIsLoading(false);
       return { success: true };
 
-    } catch (err: any) {
+    } catch (err: unknown) {
       setIsLoading(false);
-      return { success: false, error: err.message };
+      const message = err instanceof Error ? err.message : 'Login failed';
+      return { success: false, error: message };
     }
   }, []);
 
@@ -105,13 +107,42 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return { success: true };
   }, []);
 
+  const updateProfile = useCallback(async (data: { name: string }) => {
+    if (!user) {
+      return { success: false, error: 'Not authenticated' };
+    }
+
+    const trimmedName = data.name.trim();
+    if (!trimmedName) {
+      return { success: false, error: 'Name is required' };
+    }
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({ name: trimmedName })
+      .eq('id', user.id);
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    const updatedUser: User = {
+      ...user,
+      name: trimmedName,
+    };
+
+    setUser(updatedUser);
+    localStorage.setItem('orderflow_user', JSON.stringify(updatedUser));
+    return { success: true };
+  }, [user]);
+
   const logout = useCallback(() => {
     setUser(null);
     localStorage.removeItem('orderflow_user');
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, signup, logout }}>
+    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, signup, updateProfile, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -32,6 +32,16 @@ const AdminProducts = () => {
     imageUrl: '',
     isActive: true,
   });
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState('');
+
+  const fileToDataUrl = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('Failed to read image'));
+      reader.readAsDataURL(file);
+    });
 
   const filteredProducts = products.filter(p =>
     p.name.toLowerCase().includes(search.toLowerCase())
@@ -53,11 +63,15 @@ const AdminProducts = () => {
   }
 
   try {
+    const finalImageUrl = imageFile
+      ? await fileToDataUrl(imageFile)
+      : formData.imageUrl;
+
     if (editingProduct) {
       await productService.update(editingProduct.id, {
         name: formData.name,
         description: formData.description,
-        imageUrl: formData.imageUrl,
+        imageUrl: finalImageUrl,
         isActive: formData.isActive,
       });
       toast.success('Product updated successfully');
@@ -65,7 +79,7 @@ const AdminProducts = () => {
       await productService.create({
         name: formData.name,
         description: formData.description,
-        imageUrl: formData.imageUrl,
+        imageUrl: finalImageUrl,
         isActive: formData.isActive,
       });
       toast.success('Product added successfully');
@@ -82,6 +96,8 @@ const AdminProducts = () => {
 
   const resetForm = () => {
     setFormData({ name: '', description: '', imageUrl: '', isActive: true });
+    setImageFile(null);
+    setImagePreviewUrl('');
     setEditingProduct(null);
     setIsDialogOpen(false);
   };
@@ -94,6 +110,8 @@ const AdminProducts = () => {
       imageUrl: product.imageUrl,
       isActive: product.isActive,
     });
+    setImageFile(null);
+    setImagePreviewUrl(product.imageUrl || '');
     setIsDialogOpen(true);
   };
 
@@ -158,13 +176,33 @@ const AdminProducts = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="imageUrl">Image URL</Label>
+                  <Label htmlFor="imageFile">Product Image</Label>
                   <Input
-                    id="imageUrl"
-                    value={formData.imageUrl}
-                    onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-                    placeholder="https://example.com/image.jpg"
+                    id="imageFile"
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] || null;
+                      setImageFile(file);
+
+                      if (!file) {
+                        setImagePreviewUrl(formData.imageUrl || '');
+                        return;
+                      }
+
+                      const objectUrl = URL.createObjectURL(file);
+                      setImagePreviewUrl(objectUrl);
+                    }}
                   />
+                  {imagePreviewUrl && (
+                    <div className="w-24 h-24 rounded border border-border overflow-hidden bg-muted">
+                      <img
+                        src={imagePreviewUrl}
+                        alt="Preview"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center justify-between">
                   <Label htmlFor="isActive">Active</Label>

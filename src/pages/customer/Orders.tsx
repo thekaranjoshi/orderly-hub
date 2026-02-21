@@ -212,6 +212,13 @@ const CustomerOrders = () => {
                         </div>
                       )}
 
+                      {order.comment && (
+                        <div className="mb-4 p-3 rounded-lg border border-border">
+                          <p className="text-sm font-medium mb-1">Order Comment</p>
+                          <p className="text-sm text-muted-foreground whitespace-pre-wrap">{order.comment}</p>
+                        </div>
+                      )}
+
                       {/* Order Items */}
                       <div className="space-y-3">
                         <h4 className="text-sm font-medium">Order Items</h4>

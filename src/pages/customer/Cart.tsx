@@ -78,10 +78,16 @@ const Cart = () => {
                           </Button>
                           <Input
                             type="number"
-                            min="1"
+                            min="0"
                             value={item.quantity}
-                            onChange={(e) => updateQuantity(item.productId, parseInt(e.target.value) || 1)}
-                            className="w-14 h-8 text-center"
+                            onChange={(e) => {
+                              const value = e.target.value.trim();
+                              const nextQuantity = value === '' ? 0 : parseInt(value, 10);
+                              if (!Number.isNaN(nextQuantity)) {
+                                updateQuantity(item.productId, nextQuantity);
+                              }
+                            }}
+                            className="w-20 h-8 text-center"
                           />
                           <Button
                             variant="outline"

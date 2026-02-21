@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { OrderStatus } from '@/types';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -13,6 +15,7 @@ import { orderService } from '@/services/orderService';
 import { productService } from '@/services/productService';
 import { addressService } from '@/services/addressService';
 import { customerService } from '@/services/customerService';
+import { canTransitionOrderStatus } from '@/lib/orderStatus';
 
 const statusColors: Record<OrderStatus, string> = {
   ordered: 'bg-blue-100 text-blue-700',
@@ -38,6 +41,7 @@ const EmployeeOrders = () => {
   const [customers, setCustomers] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [expandedOrders, setExpandedOrders] = useState<string[]>([]);
+  const [draftComments, setDraftComments] = useState<Record<string, string>>({});
 
   useEffect(() => {
   const loadData = async () => {
@@ -81,6 +85,18 @@ const EmployeeOrders = () => {
   loadData();
 }, []);
 
+  useEffect(() => {
+    setDraftComments((prev) => {
+      const next = { ...prev };
+      for (const order of orders) {
+        if (next[order.id] === undefined) {
+          next[order.id] = order.comment ?? '';
+        }
+      }
+      return next;
+    });
+  }, [orders]);
+
   const filteredOrders = orders
   .filter(order => {
     if (!search.trim()) return true;
@@ -107,10 +123,19 @@ const EmployeeOrders = () => {
     );
   };
 
-  const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
-  await orderService.updateStatus(orderId, newStatus);
-  setOrders(await orderService.listAll());
-  toast.success(`Order status updated to ${statusLabels[newStatus]}`);
+  const updateStatus = async (orderId: string, currentStatus: OrderStatus, newStatus: OrderStatus) => {
+  if (!canTransitionOrderStatus(currentStatus, newStatus)) {
+    toast.error('Please update status in sequence');
+    return;
+  }
+
+  try {
+    await orderService.updateStatus(orderId, newStatus);
+    setOrders(await orderService.listAll());
+    toast.success(`Order status updated to ${statusLabels[newStatus]}`);
+  } catch {
+    toast.error('Please update status in sequence');
+  }
 };
 
   const getOrderItems = (orderId: string) =>
@@ -122,6 +147,16 @@ const EmployeeOrders = () => {
   const getCustomer = (userId: string) =>
   customers.find(c => c.id === userId);
   const getAddress = (addressId: string) => addresses[addressId];
+
+  const saveComment = async (orderId: string) => {
+    try {
+      await orderService.updateComment(orderId, draftComments[orderId] || '');
+      setOrders(await orderService.listAll());
+      toast.success('Comment saved');
+    } catch {
+      toast.error('Failed to save comment');
+    }
+  };
 
   return (
     <DashboardLayout>
@@ -211,17 +246,48 @@ const EmployeeOrders = () => {
                         <span className="text-sm font-medium">Update Status:</span>
                         <Select
                           value={order.status}
-                          onValueChange={(value) => updateStatus(order.id, value as OrderStatus)}
+                          onValueChange={(value) => updateStatus(order.id, order.status, value as OrderStatus)}
                         >
                           <SelectTrigger className="w-40">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
                             {Object.entries(statusLabels).map(([value, label]) => (
-                              <SelectItem key={value} value={value}>{label}</SelectItem>
+                              <SelectItem
+                                key={value}
+                                value={value}
+                                disabled={!canTransitionOrderStatus(order.status, value as OrderStatus)}
+                              >
+                                {label}
+                              </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
+                      </div>
+
+                      {/* Employee Comment */}
+                      <div className="space-y-2 p-3 rounded-lg border border-border">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-sm font-medium">Comment</span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => saveComment(order.id)}
+                          >
+                            Save Comment
+                          </Button>
+                        </div>
+                        <Textarea
+                          placeholder="Add order handling notes..."
+                          value={draftComments[order.id] ?? order.comment ?? ''}
+                          onChange={(e) =>
+                            setDraftComments((prev) => ({
+                              ...prev,
+                              [order.id]: e.target.value,
+                            }))
+                          }
+                          rows={3}
+                        />
                       </div>
 
                       {/* Order Items */}

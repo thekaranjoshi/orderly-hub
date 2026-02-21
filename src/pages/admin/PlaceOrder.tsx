@@ -12,6 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Plus, Minus, Trash2, ShoppingCart, User, MapPin, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { DialogHeader, Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 
 interface CartItem {
   productId: string;
@@ -29,11 +31,19 @@ const AdminPlaceOrder = () => {
   const [selectedAddress, setSelectedAddress] = useState('');
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showAddCustomer, setShowAddCustomer] = useState(false);
+  const [newCustomer, setNewCustomer] = useState({
+    name: '',
+    phone: '',
+    addressText: '',
+  });
 
   /* ---------- LOAD INITIAL DATA ---------- */
   useEffect(() => {
     customerService.listCustomers().then(setCustomers);
-    productService.listAll().then(setProducts);
+    productService.listAll().then(data => {
+    setProducts(data.filter(p => p.isActive));
+  });
   }, []);
 
   /* ---------- LOAD ADDRESSES WHEN CUSTOMER CHANGES ---------- */
@@ -58,11 +68,13 @@ const AdminPlaceOrder = () => {
   };
 
   const updateQuantity = (productId: string, quantity: number) => {
-    if (quantity <= 0) {
+    const normalizedQuantity = Math.floor(quantity);
+
+    if (normalizedQuantity <= 0) {
       setCart(prev => prev.filter(i => i.productId !== productId));
     } else {
       setCart(prev =>
-        prev.map(i => (i.productId === productId ? { ...i, quantity } : i))
+        prev.map(i => (i.productId === productId ? { ...i, quantity: normalizedQuantity } : i))
       );
     }
   };
@@ -101,6 +113,43 @@ const AdminPlaceOrder = () => {
 
   const totalItems = cart.reduce((s, i) => s + i.quantity, 0);
 
+  const handleAddCustomer = async () => {
+    const name = newCustomer.name.trim();
+    const phone = newCustomer.phone.trim();
+    const addressText = newCustomer.addressText.trim();
+
+    if (!name || !phone || !addressText) {
+      toast.error('Please enter name, phone, and address');
+      return;
+    }
+
+    try {
+      const createdCustomer = await customerService.createCustomer({ name, phone });
+      await addressService.create({
+        userId: createdCustomer.id,
+        label: 'Primary',
+        addressText,
+        isDefault: true,
+      });
+
+      const [updatedCustomers, createdAddresses] = await Promise.all([
+        customerService.listCustomers(),
+        addressService.listByUser(createdCustomer.id),
+      ]);
+
+      setCustomers(updatedCustomers);
+      setSelectedCustomer(createdCustomer.id);
+      setAddresses(createdAddresses);
+      setSelectedAddress(createdAddresses[0]?.id || '');
+      setNewCustomer({ name: '', phone: '', addressText: '' });
+      setShowAddCustomer(false);
+      toast.success('Customer added successfully');
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to add customer');
+    }
+  };
+
   return (
     <DashboardLayout>
       <div className="p-6 lg:p-8">
@@ -116,10 +165,19 @@ const AdminPlaceOrder = () => {
           <div className="lg:col-span-2 space-y-6">
             {/* CUSTOMER */}
             <Card>
-              <CardHeader>
+              <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle className="flex items-center gap-2">
                   <User className="h-5 w-5" /> Customer Selection
                 </CardTitle>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowAddCustomer(true)}
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Customer
+                </Button>
               </CardHeader>
               <CardContent className="space-y-4">
                 <Label>Select Customer</Label>
@@ -176,7 +234,18 @@ const AdminPlaceOrder = () => {
                             <Button size="icon" variant="outline" onClick={() => updateQuantity(p.id, item.quantity - 1)}>
                               <Minus className="h-3 w-3" />
                             </Button>
-                            <span>{item.quantity}</span>
+                            <Input
+                              type="number"
+                              min={1}
+                              className="h-9 w-16 text-center"
+                              value={item.quantity}
+                              onChange={(e) => {
+                                const nextQuantity = Number(e.target.value);
+                                if (!Number.isNaN(nextQuantity)) {
+                                  updateQuantity(p.id, nextQuantity);
+                                }
+                              }}
+                            />
                             <Button size="icon" variant="outline" onClick={() => updateQuantity(p.id, item.quantity + 1)}>
                               <Plus className="h-3 w-3" />
                             </Button>
@@ -243,6 +312,43 @@ const AdminPlaceOrder = () => {
           </div>
         </div>
       </div>
+      <Dialog open={showAddCustomer} onOpenChange={setShowAddCustomer}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add New Customer</DialogTitle>
+          </DialogHeader>
+
+          <Input
+            placeholder="Customer Name"
+            value={newCustomer.name}
+            onChange={(e) =>
+              setNewCustomer({ ...newCustomer, name: e.target.value })
+            }
+          />
+
+          <Input
+            placeholder="Phone Number"
+            value={newCustomer.phone}
+            onChange={(e) =>
+              setNewCustomer({ ...newCustomer, phone: e.target.value })
+            }
+          />
+
+          <Input
+            placeholder="Address"
+            value={newCustomer.addressText}
+            onChange={(e) =>
+              setNewCustomer({ ...newCustomer, addressText: e.target.value })
+            }
+          />
+
+          <Button
+            onClick={handleAddCustomer}
+          >
+            Save
+          </Button>
+        </DialogContent>
+      </Dialog>
     </DashboardLayout>
   );
 };

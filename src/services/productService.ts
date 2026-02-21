@@ -70,11 +70,11 @@ export const productService = {
     if (error) throw error;
   },
 
-  // DELETE (soft delete)
+  // DELETE (hard delete)
   remove: async (id: string) => {
     const { error } = await supabase
       .from('products')
-      .update({ is_active: false })
+      .delete()
       .eq('id', id);
 
     if (error) throw error;

@@ -13,7 +13,7 @@ import { User, MapPin, Plus, Pencil, Trash2, Check } from 'lucide-react';
 import { toast } from 'sonner';
 
 const Profile = () => {
-  const { user } = useAuth();
+  const { user, updateProfile } = useAuth();
 const [addresses, setAddresses] = useState<any[]>([]);
 const [isEditing, setIsEditing] = useState(false);
 const [showAddAddress, setShowAddAddress] = useState(false);
@@ -38,7 +38,13 @@ useEffect(() => {
   loadAddresses();
 }, [user]);
 
-  const handleSaveProfile = () => {
+  const handleSaveProfile = async () => {
+  const result = await updateProfile({ name: profile.name });
+  if (!result.success) {
+    toast.error(result.error || 'Failed to update profile');
+    return;
+  }
+
   toast.success('Profile updated successfully');
   setIsEditing(false);
 };
@@ -136,7 +142,15 @@ useEffect(() => {
                   </div>
                   <div className="flex gap-2">
                     <Button onClick={handleSaveProfile}>Save Changes</Button>
-                    <Button variant="outline" onClick={() => setIsEditing(false)}>Cancel</Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setProfile({ name: user?.name || '' });
+                        setIsEditing(false);
+                      }}
+                    >
+                      Cancel
+                    </Button>
                   </div>
                 </>
               ) : (

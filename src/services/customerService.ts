@@ -22,4 +22,22 @@ export const customerService = {
     if (error) throw error;
     return data || [];
   },
+
+  createCustomer: async (payload: {
+    name: string;
+    phone: string;
+  }) => {
+    const { data, error } = await supabase
+      .from('profiles')
+      .insert({
+        name: payload.name,
+        phone: payload.phone,
+        role: 'customer',
+      })
+      .select('id, name, phone')
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
 };

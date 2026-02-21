@@ -32,6 +32,7 @@ export interface Order {
   userId: string;
   addressId: string;
   status: OrderStatus;
+  comment?: string;
   createdAt: string;
   user?: User;
   address?: Address;

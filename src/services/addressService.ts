@@ -20,7 +20,7 @@ export const addressService = {
     }));
   },
 
-  create: async (payload: Omit<Address, 'id'>) => {
+  create: async (payload: Omit<Address, 'id'>): Promise<Address> => {
   if (payload.isDefault) {
     await supabase
       .from('addresses')
@@ -28,14 +28,26 @@ export const addressService = {
       .eq('user_id', payload.userId);
   }
 
-  const { error } = await supabase.from('addresses').insert({
-    user_id: payload.userId,
-    label: payload.label,
-    address_text: payload.addressText,
-    is_default: payload.isDefault,
-  });
+  const { data, error } = await supabase
+    .from('addresses')
+    .insert({
+      user_id: payload.userId,
+      label: payload.label,
+      address_text: payload.addressText,
+      is_default: payload.isDefault,
+    })
+    .select('*')
+    .single();
 
   if (error) throw error;
+
+  return {
+    id: data.id,
+    userId: data.user_id,
+    label: data.label,
+    addressText: data.address_text,
+    isDefault: data.is_default,
+  };
 },
 
 delete: async (addressId: string) => {

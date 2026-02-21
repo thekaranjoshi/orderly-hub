@@ -30,10 +30,11 @@ const Checkout = () => {
   const [newAddress, setNewAddress] = useState({ label: '', addressText: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  if (items.length === 0) {
-    navigate('/cart');
-    return null;
-  }
+  useEffect(() => {
+    if (items.length === 0) {
+      navigate('/cart');
+    }
+  }, [items.length, navigate]);
 
   useEffect(() => {
   if (!user) return;
@@ -70,25 +71,34 @@ const Checkout = () => {
   try {
     let addressId = selectedAddressId;
 
-    // If user entered new address → save to DB
-    if (!addressId) {
-      if (!newAddress.addressText) {
-        toast.error('Please enter delivery address');
+    if (showNewAddress) {
+      const addressText = newAddress.addressText.trim();
+      const label = newAddress.label.trim() || 'Address';
+
+      if (!addressText) {
+        toast.error('Please enter full address');
         setIsSubmitting(false);
         return;
       }
 
-      await addressService.create({
+      const createdAddress = await addressService.create({
         userId: user.id,
-        label: newAddress.label || 'Address',
-        addressText: newAddress.addressText,
+        label,
+        addressText,
         isDefault: addresses.length === 0,
       });
 
-      // reload addresses
-      const updated = await addressService.listByUser(user.id);
-      setAddresses(updated);
-      addressId = updated[0].id;
+      setAddresses((prev) => [createdAddress, ...prev]);
+      addressId = createdAddress.id;
+      setSelectedAddressId(addressId);
+      setShowNewAddress(false);
+      setNewAddress({ label: '', addressText: '' });
+    }
+
+    if (!addressId) {
+      toast.error('Please select a delivery address');
+      setIsSubmitting(false);
+      return;
     }
 
     // 🔴 PLACE ORDER (REAL)
@@ -112,6 +122,10 @@ const Checkout = () => {
     setIsSubmitting(false);
   }
 };
+
+  if (items.length === 0) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -192,7 +206,16 @@ const Checkout = () => {
                       type="button"
                       variant="outline"
                       className="w-full"
-                      onClick={() => setShowNewAddress(!showNewAddress)}
+                      onClick={() => {
+                        if (showNewAddress) {
+                          const defaultAddr = userAddresses.find(a => a.isDefault);
+                          setSelectedAddressId(defaultAddr?.id || userAddresses[0]?.id || '');
+                          setShowNewAddress(false);
+                        } else {
+                          setSelectedAddressId('');
+                          setShowNewAddress(true);
+                        }
+                      }}
                     >
                       {showNewAddress ? 'Use Saved Address' : (
                         <>
