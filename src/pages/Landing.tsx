@@ -59,7 +59,7 @@ const Landing = () => {
           <div className="max-w-3xl mx-auto text-center animate-slide-up">
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
               Internal Order Management
-              <span className="block text-accent">Made Simple</span>
+              <span className="block text-accent">Made Simple for Small Businesses</span>
             </h1>
             <p className="text-lg md:text-xl text-primary-foreground/80 mb-8 max-w-2xl mx-auto">
               A streamlined ordering system for small businesses. No pricing, no payments — just efficient order management for your team and customers.
