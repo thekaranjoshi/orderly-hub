@@ -40,19 +40,19 @@ const Cart = () => {
     <div className="min-h-screen bg-background">
       <Header />
       
-      <main className="container py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground mb-2">Shopping Cart</h1>
+      <main className="container py-6 sm:py-8">
+        <div className="mb-6 sm:mb-8">
+          <h1 className="text-2xl font-bold text-foreground sm:text-3xl mb-2">Shopping Cart</h1>
           <p className="text-muted-foreground">{totalItems} items in your cart</p>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-8">
+        <div className="grid gap-6 lg:grid-cols-3 lg:gap-8">
           <div className="lg:col-span-2 space-y-4">
             {items.map((item) => (
               <Card key={item.productId}>
-                <CardContent className="p-4">
-                  <div className="flex gap-4">
-                    <div className="w-24 h-24 rounded-lg overflow-hidden bg-muted flex-shrink-0">
+                <CardContent className="p-4 sm:p-5">
+                  <div className="flex flex-col gap-4 sm:flex-row">
+                    <div className="h-24 w-full rounded-lg overflow-hidden bg-muted sm:h-24 sm:w-24 sm:flex-shrink-0">
                       <img
                         src={item.product.imageUrl}
                         alt={item.product.name}
@@ -66,7 +66,7 @@ const Cart = () => {
                       <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
                         {item.product.description}
                       </p>
-                      <div className="flex items-center justify-between mt-4">
+                      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-center gap-2">
                           <Button
                             variant="outline"
@@ -101,7 +101,7 @@ const Cart = () => {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="text-destructive hover:text-destructive"
+                          className="self-start text-destructive hover:text-destructive sm:self-auto"
                           onClick={() => removeItem(item.productId)}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -115,7 +115,7 @@ const Cart = () => {
           </div>
 
           <div className="lg:col-span-1">
-            <Card className="sticky top-24">
+            <Card className="lg:sticky lg:top-24">
               <CardHeader>
                 <CardTitle>Order Summary</CardTitle>
               </CardHeader>

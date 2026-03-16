@@ -16,7 +16,7 @@ interface AuthContextType {
 interface SignupData {
   name: string;
   phone: string;
-  address: string;
+  address?: string;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);

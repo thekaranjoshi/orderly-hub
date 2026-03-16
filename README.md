@@ -64,6 +64,28 @@ This project is built with:
 
 Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
 
+## Deploy Elsewhere
+
+This app is a Vite SPA with Supabase. For the fastest client testing deployment:
+
+1. Set the environment variables from `.env.example`
+2. Deploy to Vercel or Netlify
+3. Keep SPA routing enabled with the included `vercel.json` or `netlify.toml`
+
+Required environment variables:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+- `VITE_AUTH_MODE`
+- `VITE_REQUIRE_ADDRESS`
+
+Optional Docker build:
+
+```sh
+docker build -t orderly-hub .
+docker run -p 8080:80 orderly-hub
+```
+
 ## Can I connect a custom domain to my Lovable project?
 
 Yes, you can!

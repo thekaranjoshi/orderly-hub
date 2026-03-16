@@ -30,7 +30,7 @@ export type OrderStatus = 'ordered' | 'packed' | 'dispatched' | 'in_transit' | '
 export interface Order {
   id: string;
   userId: string;
-  addressId: string;
+  addressId: string | null;
   status: OrderStatus;
   comment?: string;
   createdAt: string;
@@ -51,4 +51,13 @@ export interface CartItem {
   productId: string;
   quantity: number;
   product: Product;
+}
+
+export interface OrderMessage {
+  id: string;
+  orderId: string;
+  senderUserId: string;
+  senderRole: 'admin' | 'customer';
+  message: string;
+  createdAt: string;
 }

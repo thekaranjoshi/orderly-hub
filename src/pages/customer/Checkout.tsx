@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
+import { ADDRESS_REQUIRED } from '@/lib/appConfig';
 import { Loader2, CheckCircle, MapPin, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -36,8 +37,8 @@ const Checkout = () => {
     }
   }, [items.length, navigate]);
 
-  useEffect(() => {
-  if (!user) return;
+useEffect(() => {
+  if (!user || !ADDRESS_REQUIRED) return;
 
   const loadAddresses = async () => {
     try {
@@ -71,7 +72,7 @@ const Checkout = () => {
   try {
     let addressId = selectedAddressId;
 
-    if (showNewAddress) {
+    if (ADDRESS_REQUIRED && showNewAddress) {
       const addressText = newAddress.addressText.trim();
       const label = newAddress.label.trim() || 'Address';
 
@@ -95,7 +96,7 @@ const Checkout = () => {
       setNewAddress({ label: '', addressText: '' });
     }
 
-    if (!addressId) {
+    if (ADDRESS_REQUIRED && !addressId) {
       toast.error('Please select a delivery address');
       setIsSubmitting(false);
       return;
@@ -130,103 +131,107 @@ const Checkout = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="container py-8 max-w-4xl">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground mb-2">Checkout</h1>
-          <p className="text-muted-foreground">Review your order and select delivery address</p>
+      <main className="container max-w-4xl py-6 sm:py-8">
+        <div className="mb-6 sm:mb-8">
+          <h1 className="text-2xl font-bold text-foreground sm:text-3xl mb-2">Checkout</h1>
+          <p className="text-muted-foreground">
+            {ADDRESS_REQUIRED ? 'Review your order and select delivery address' : 'Review your order before placing it'}
+          </p>
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div className="grid md:grid-cols-2 gap-8">
+          <div className="grid gap-6 md:grid-cols-2 md:gap-8">
             <div className="space-y-6">
               {/* Delivery Address */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <MapPin className="h-5 w-5 text-accent" />
-                    Delivery Address
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {userAddresses.length > 0 && !showNewAddress && (
-                    <RadioGroup
-                      value={selectedAddressId}
-                      onValueChange={setSelectedAddressId}
-                      className="space-y-3"
-                    >
-                      {userAddresses.map((address) => (
-                        <div
-                          key={address.id}
-                          className="flex items-start space-x-3 p-3 rounded-lg border border-border hover:border-accent/50 transition-colors"
-                        >
-                          <RadioGroupItem value={address.id} id={address.id} className="mt-1" />
-                          <Label htmlFor={address.id} className="flex-1 cursor-pointer">
-                            <span className="font-medium">{address.label}</span>
-                            {address.isDefault && (
-                              <span className="ml-2 text-xs bg-accent/10 text-accent px-2 py-0.5 rounded">
-                                Default
-                              </span>
-                            )}
-                            <p className="text-sm text-muted-foreground mt-1">
-                              {address.addressText}
-                            </p>
-                          </Label>
+              {ADDRESS_REQUIRED && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <MapPin className="h-5 w-5 text-accent" />
+                      Delivery Address
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {userAddresses.length > 0 && !showNewAddress && (
+                      <RadioGroup
+                        value={selectedAddressId}
+                        onValueChange={setSelectedAddressId}
+                        className="space-y-3"
+                      >
+                        {userAddresses.map((address) => (
+                          <div
+                            key={address.id}
+                            className="flex items-start space-x-3 p-3 rounded-lg border border-border hover:border-accent/50 transition-colors"
+                          >
+                            <RadioGroupItem value={address.id} id={address.id} className="mt-1" />
+                            <Label htmlFor={address.id} className="flex-1 cursor-pointer">
+                              <span className="font-medium">{address.label}</span>
+                              {address.isDefault && (
+                                <span className="ml-2 text-xs bg-accent/10 text-accent px-2 py-0.5 rounded">
+                                  Default
+                                </span>
+                              )}
+                              <p className="text-sm text-muted-foreground mt-1">
+                                {address.addressText}
+                              </p>
+                            </Label>
+                          </div>
+                        ))}
+                      </RadioGroup>
+                    )}
+
+                    {showNewAddress && (
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="label">Address Label</Label>
+                          <Input
+                            id="label"
+                            placeholder="e.g., Home, Office"
+                            value={newAddress.label}
+                            onChange={(e) => setNewAddress({ ...newAddress, label: e.target.value })}
+                          />
                         </div>
-                      ))}
-                    </RadioGroup>
-                  )}
-
-                  {showNewAddress && (
-                    <div className="space-y-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="label">Address Label</Label>
-                        <Input
-                          id="label"
-                          placeholder="e.g., Home, Office"
-                          value={newAddress.label}
-                          onChange={(e) => setNewAddress({ ...newAddress, label: e.target.value })}
-                        />
+                        <div className="space-y-2">
+                          <Label htmlFor="address">Full Address</Label>
+                          <Textarea
+                            id="address"
+                            placeholder="Enter your complete delivery address"
+                            value={newAddress.addressText}
+                            onChange={(e) => setNewAddress({ ...newAddress, addressText: e.target.value })}
+                            rows={3}
+                            required
+                          />
+                        </div>
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="address">Full Address</Label>
-                        <Textarea
-                          id="address"
-                          placeholder="Enter your complete delivery address"
-                          value={newAddress.addressText}
-                          onChange={(e) => setNewAddress({ ...newAddress, addressText: e.target.value })}
-                          rows={3}
-                          required
-                        />
-                      </div>
-                    </div>
-                  )}
+                    )}
 
-                  {userAddresses.length > 0 && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => {
-                        if (showNewAddress) {
-                          const defaultAddr = userAddresses.find(a => a.isDefault);
-                          setSelectedAddressId(defaultAddr?.id || userAddresses[0]?.id || '');
-                          setShowNewAddress(false);
-                        } else {
-                          setSelectedAddressId('');
-                          setShowNewAddress(true);
-                        }
-                      }}
-                    >
-                      {showNewAddress ? 'Use Saved Address' : (
-                        <>
-                          <Plus className="h-4 w-4" />
-                          Add New Address
-                        </>
-                      )}
-                    </Button>
-                  )}
-                </CardContent>
-              </Card>
+                    {userAddresses.length > 0 && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => {
+                          if (showNewAddress) {
+                            const defaultAddr = userAddresses.find(a => a.isDefault);
+                            setSelectedAddressId(defaultAddr?.id || userAddresses[0]?.id || '');
+                            setShowNewAddress(false);
+                          } else {
+                            setSelectedAddressId('');
+                            setShowNewAddress(true);
+                          }
+                        }}
+                      >
+                        {showNewAddress ? 'Use Saved Address' : (
+                          <>
+                            <Plus className="h-4 w-4" />
+                            Add New Address
+                          </>
+                        )}
+                      </Button>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
 
               {/* Contact Info */}
               <Card>
@@ -248,7 +253,7 @@ const Checkout = () => {
 
             {/* Order Summary */}
             <div>
-              <Card className="sticky top-24">
+              <Card className="md:sticky md:top-24">
                 <CardHeader>
                   <CardTitle className="text-lg">Order Summary</CardTitle>
                 </CardHeader>

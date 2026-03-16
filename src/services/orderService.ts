@@ -5,7 +5,7 @@ import { canTransitionOrderStatus } from '@/lib/orderStatus';
 export const orderService = {
   create: async (payload: {
   userId: string;
-  addressId: string;
+  addressId?: string | null;
   items: { productId: string; quantity: number }[];
 }) => {
   // 1. Create order
@@ -13,7 +13,7 @@ export const orderService = {
     .from('orders')
     .insert({
       user_id: payload.userId,
-      address_id: payload.addressId,
+      address_id: payload.addressId || null,
       status: 'ordered',
     })
     .select()
@@ -46,7 +46,7 @@ export const orderService = {
     return data.map(o => ({
       id: o.id,
       userId: o.user_id,
-      addressId: o.address_id,
+      addressId: o.address_id || null,
       status: o.status,
       comment: o.comment ?? '',
       createdAt: o.created_at,
@@ -65,7 +65,7 @@ export const orderService = {
   return data.map(o => ({
     id: o.id,
     userId: o.user_id,
-    addressId: o.address_id,
+    addressId: o.address_id || null,
     status: o.status,
     comment: o.comment ?? '',
     createdAt: o.created_at,

@@ -16,6 +16,7 @@ import { productService } from '@/services/productService';
 import { addressService } from '@/services/addressService';
 import { customerService } from '@/services/customerService';
 import { canTransitionOrderStatus } from '@/lib/orderStatus';
+import { ADDRESS_REQUIRED } from '@/lib/appConfig';
 
 const statusColors: Record<OrderStatus, string> = {
   ordered: 'bg-blue-100 text-blue-700',
@@ -67,7 +68,7 @@ const EmployeeOrders = () => {
       for (const order of ordersData) {
         itemsMap[order.id] = await orderService.getItemsByOrder(order.id);
 
-        if (!addressMap[order.addressId]) {
+        if (ADDRESS_REQUIRED && order.addressId && !addressMap[order.addressId]) {
           const userAddresses = await addressService.listByUser(order.userId);
           userAddresses.forEach(a => {
             addressMap[a.id] = a;
@@ -146,7 +147,7 @@ const EmployeeOrders = () => {
 
   const getCustomer = (userId: string) =>
   customers.find(c => c.id === userId);
-  const getAddress = (addressId: string) => addresses[addressId];
+  const getAddress = (addressId: string | null) => (addressId ? addresses[addressId] : undefined);
 
   const saveComment = async (orderId: string) => {
     try {
@@ -160,14 +161,14 @@ const EmployeeOrders = () => {
 
   return (
     <DashboardLayout>
-      <div className="p-6 lg:p-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground mb-2">Orders</h1>
+      <div className="p-4 sm:p-6 lg:p-8">
+        <div className="mb-6 sm:mb-8">
+          <h1 className="text-2xl font-bold text-foreground sm:text-3xl mb-2">Orders</h1>
           <p className="text-muted-foreground">Update order statuses</p>
         </div>
 
         {/* Search */}
-        <div className="relative mb-6 max-w-md">
+        <div className="relative mb-6 sm:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search orders..."
@@ -191,14 +192,14 @@ const EmployeeOrders = () => {
                 <Collapsible open={isExpanded} onOpenChange={() => toggleOrder(order.id)}>
                   <CollapsibleTrigger asChild>
                     <CardHeader className="cursor-pointer hover:bg-muted/50 transition-colors">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4">
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-3 sm:gap-4">
                           <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
                             <Package className="h-5 w-5 text-muted-foreground" />
                           </div>
-                          <div>
-                            <CardTitle className="text-base">Order #{order.id}</CardTitle>
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
+                          <div className="min-w-0">
+                            <CardTitle className="truncate text-base">Order #{order.id}</CardTitle>
+                            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                               <User className="h-3 w-3" />
                               {customer?.name || 'Unknown'}
                               <span>•</span>
@@ -208,7 +209,7 @@ const EmployeeOrders = () => {
                             </div>
                           </div>
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center justify-between gap-3 sm:justify-end">
                           <Badge variant="outline" className={statusColors[order.status]}>
                             {statusLabels[order.status]}
                           </Badge>
@@ -221,7 +222,7 @@ const EmployeeOrders = () => {
                   <CollapsibleContent>
                     <CardContent className="pt-0 space-y-4">
                       {/* Customer & Address */}
-                      <div className="grid sm:grid-cols-2 gap-4">
+                      <div className="grid gap-4 sm:grid-cols-2">
                         <div className="p-3 rounded-lg bg-muted/50">
                           <div className="flex items-center gap-2 text-sm font-medium mb-1">
                             <User className="h-4 w-4 text-muted-foreground" />
@@ -230,25 +231,25 @@ const EmployeeOrders = () => {
                           <p className="text-sm">{customer?.name}</p>
                           <p className="text-xs text-muted-foreground">{customer?.phone}</p>
                         </div>
-                        {address && (
+                        {ADDRESS_REQUIRED && address && (
                           <div className="p-3 rounded-lg bg-muted/50">
                             <div className="flex items-center gap-2 text-sm font-medium mb-1">
                               <MapPin className="h-4 w-4 text-muted-foreground" />
                               {address.label}
                             </div>
-                            <p className="text-sm text-muted-foreground">{address.addressText}</p>
+                            <p className="break-words text-sm text-muted-foreground">{address.addressText}</p>
                           </div>
                         )}
                       </div>
 
                       {/* Status Update */}
-                      <div className="flex items-center gap-4 p-3 rounded-lg border border-border">
+                      <div className="flex flex-col gap-3 rounded-lg border border-border p-3 sm:flex-row sm:items-center">
                         <span className="text-sm font-medium">Update Status:</span>
                         <Select
                           value={order.status}
                           onValueChange={(value) => updateStatus(order.id, order.status, value as OrderStatus)}
                         >
-                          <SelectTrigger className="w-40">
+                          <SelectTrigger className="w-full sm:w-40">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -267,11 +268,12 @@ const EmployeeOrders = () => {
 
                       {/* Employee Comment */}
                       <div className="space-y-2 p-3 rounded-lg border border-border">
-                        <div className="flex items-center justify-between gap-3">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                           <span className="text-sm font-medium">Comment</span>
                           <Button
                             type="button"
                             size="sm"
+                            className="w-full sm:w-auto"
                             onClick={() => saveComment(order.id)}
                           >
                             Save Comment
@@ -295,7 +297,7 @@ const EmployeeOrders = () => {
                         <h4 className="text-sm font-medium mb-3">Order Items</h4>
                         <div className="space-y-2">
                           {items.map((item) => (
-                            <div key={item.id} className="flex gap-3 p-3 rounded-lg border border-border">
+                            <div key={item.id} className="flex items-start gap-3 rounded-lg border border-border p-3">
                               <div className="w-12 h-12 rounded-lg overflow-hidden bg-muted flex-shrink-0">
                                 {item.product && (
                                   <img
@@ -305,7 +307,7 @@ const EmployeeOrders = () => {
                                   />
                                 )}
                               </div>
-                              <div className="flex-1">
+                              <div className="min-w-0 flex-1">
                                 <p className="text-sm font-medium">{item.product?.name || 'Unknown'}</p>
                                 <p className="text-xs text-muted-foreground">Qty: {item.quantity}</p>
                               </div>

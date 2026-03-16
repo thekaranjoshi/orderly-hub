@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { ADDRESS_REQUIRED } from '@/lib/appConfig';
 import { Search, User, Phone, MapPin, Package, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -47,12 +48,16 @@ const AdminCustomers = () => {
       setOrders(ordersData);
 
       // load addresses for all customers
-      const addressPromises = customersData.map(c =>
-        addressService.listByUser(c.id)
-      );
+      if (ADDRESS_REQUIRED) {
+        const addressPromises = customersData.map(c =>
+          addressService.listByUser(c.id)
+        );
 
-      const addressResults = await Promise.all(addressPromises);
-      setAddresses(addressResults.flat());
+        const addressResults = await Promise.all(addressPromises);
+        setAddresses(addressResults.flat());
+      } else {
+        setAddresses([]);
+      }
 
     } catch (err) {
       console.error(err);
@@ -70,19 +75,21 @@ const AdminCustomers = () => {
     const addressLabel = newCustomer.addressLabel.trim() || 'Primary';
     const addressText = newCustomer.addressText.trim();
 
-    if (!name || !phone || !addressText) {
-      toast.error('Please fill name, phone, and address');
+    if (!name || !phone || (ADDRESS_REQUIRED && !addressText)) {
+      toast.error(ADDRESS_REQUIRED ? 'Please fill name, phone, and address' : 'Please fill name and phone');
       return;
     }
 
     try {
       const createdCustomer = await customerService.createCustomer({ name, phone });
-      await addressService.create({
-        userId: createdCustomer.id,
-        label: addressLabel,
-        addressText,
-        isDefault: true,
-      });
+      if (ADDRESS_REQUIRED) {
+        await addressService.create({
+          userId: createdCustomer.id,
+          label: addressLabel,
+          addressText,
+          isDefault: true,
+        });
+      }
 
       await loadData();
       setNewCustomer({
@@ -101,15 +108,15 @@ const AdminCustomers = () => {
 
   return (
     <DashboardLayout>
-      <div className="p-6 lg:p-8">
-        <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="p-4 sm:p-6 lg:p-8">
+        <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-foreground mb-2">Customers</h1>
+            <h1 className="text-2xl font-bold text-foreground sm:text-3xl mb-2">Customers</h1>
             <p className="text-muted-foreground">View registered customers</p>
           </div>
           <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
             <DialogTrigger asChild>
-              <Button>
+              <Button className="w-full sm:w-auto">
                 <Plus className="h-4 w-4" />
                 Add Customer
               </Button>
@@ -137,24 +144,28 @@ const AdminCustomers = () => {
                     placeholder="Enter phone number"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="customer-address-label">Address Label</Label>
-                  <Input
-                    id="customer-address-label"
-                    value={newCustomer.addressLabel}
-                    onChange={(e) => setNewCustomer((prev) => ({ ...prev, addressLabel: e.target.value }))}
-                    placeholder="e.g. Home"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="customer-address">Address</Label>
-                  <Input
-                    id="customer-address"
-                    value={newCustomer.addressText}
-                    onChange={(e) => setNewCustomer((prev) => ({ ...prev, addressText: e.target.value }))}
-                    placeholder="Enter full address"
-                  />
-                </div>
+                {ADDRESS_REQUIRED && (
+                  <>
+                    <div className="space-y-2">
+                      <Label htmlFor="customer-address-label">Address Label</Label>
+                      <Input
+                        id="customer-address-label"
+                        value={newCustomer.addressLabel}
+                        onChange={(e) => setNewCustomer((prev) => ({ ...prev, addressLabel: e.target.value }))}
+                        placeholder="e.g. Home"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="customer-address">Address</Label>
+                      <Input
+                        id="customer-address"
+                        value={newCustomer.addressText}
+                        onChange={(e) => setNewCustomer((prev) => ({ ...prev, addressText: e.target.value }))}
+                        placeholder="Enter full address"
+                      />
+                    </div>
+                  </>
+                )}
                 <Button className="w-full" onClick={handleAddCustomer}>
                   Save Customer
                 </Button>
@@ -175,14 +186,14 @@ const AdminCustomers = () => {
         </div>
 
         {/* Customers Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
           {filteredCustomers.map((customer) => {
             const addresses = getCustomerAddresses(customer.id);
             const orderCount = getCustomerOrderCount(customer.id);
 
             return (
               <Card key={customer.id}>
-                <CardHeader>
+                <CardHeader className="pb-3">
                   <div className="flex items-start gap-3">
                     <div className="h-12 w-12 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold">
                       {customer.name.charAt(0)}
@@ -196,12 +207,14 @@ const AdminCustomers = () => {
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="flex items-center gap-2 text-sm">
+                <CardContent className="space-y-3 pt-0">
+                  <div className="rounded-lg bg-muted/40 px-3 py-2">
+                    <div className="flex items-center gap-2 text-sm">
                     <Phone className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-muted-foreground">{customer.phone}</span>
+                    <span className="text-muted-foreground break-all">{customer.phone}</span>
+                    </div>
                   </div>
-                  {addresses.length > 0 && (
+                  {ADDRESS_REQUIRED && addresses.length > 0 && (
                     <div className="pt-2 border-t border-border">
                       <div className="flex items-center gap-2 text-sm font-medium mb-2">
                         <MapPin className="h-4 w-4 text-muted-foreground" />
@@ -209,7 +222,7 @@ const AdminCustomers = () => {
                       </div>
                       <div className="space-y-2">
                         {addresses.map((addr) => (
-                          <div key={addr.id} className="text-xs text-muted-foreground p-2 rounded bg-muted/50">
+                          <div key={addr.id} className="rounded bg-muted/50 p-2 text-xs text-muted-foreground">
                             <span className="font-medium">{addr.label}:</span> {addr.addressText}
                             {addr.isDefault && (
                               <Badge variant="outline" className="ml-2 text-[10px]">Default</Badge>

@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { ADDRESS_REQUIRED } from '@/lib/appConfig';
 import { User, MapPin, Plus, Pencil, Trash2, Check } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -24,7 +25,7 @@ const [profile, setProfile] = useState({
 });
 
 useEffect(() => {
-  if (!user) return;
+  if (!user || !ADDRESS_REQUIRED) return;
 
   const loadAddresses = async () => {
     try {
@@ -99,24 +100,27 @@ useEffect(() => {
     <div className="min-h-screen bg-background">
       <Header />
       
-      <main className="container py-8 max-w-3xl">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground mb-2">Profile</h1>
+      <main className="container max-w-3xl py-6 sm:py-8">
+        <div className="mb-6 sm:mb-8">
+          <h1 className="text-2xl font-bold text-foreground sm:text-3xl mb-2">Profile</h1>
           <p className="text-muted-foreground">Manage your account and addresses</p>
         </div>
 
         <div className="space-y-6">
           {/* Personal Information */}
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+            <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center">
+                <div className="flex h-11 w-11 rounded-full bg-primary items-center justify-center">
                   <User className="h-5 w-5 text-primary-foreground" />
                 </div>
-                <CardTitle>Personal Information</CardTitle>
+                <div>
+                  <CardTitle>Personal Information</CardTitle>
+                  <p className="text-sm text-muted-foreground mt-1">Keep your contact details up to date</p>
+                </div>
               </div>
               {!isEditing && (
-                <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
+                <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => setIsEditing(true)}>
                   <Pencil className="h-4 w-4" />
                   Edit
                 </Button>
@@ -140,10 +144,11 @@ useEffect(() => {
                     <Input value={user?.phone} disabled />
                     <p className="text-xs text-muted-foreground">Phone number cannot be changed</p>
                   </div>
-                  <div className="flex gap-2">
-                    <Button onClick={handleSaveProfile}>Save Changes</Button>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Button className="w-full sm:w-auto" onClick={handleSaveProfile}>Save Changes</Button>
                     <Button
                       variant="outline"
+                      className="w-full sm:w-auto"
                       onClick={() => {
                         setProfile({ name: user?.name || '' });
                         setIsEditing(false);
@@ -155,15 +160,14 @@ useEffect(() => {
                 </>
               ) : (
                 <div className="space-y-3">
-                  <div className="flex justify-between py-2">
-                    <span className="text-muted-foreground">Name</span>
-                    <span className="font-medium">{profile.name}</span>
+                  <div className="rounded-xl bg-muted/40 px-4 py-3">
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground">Name</p>
+                    <p className="mt-1 font-medium break-words">{profile.name}</p>
                   </div>
                   <Separator />
-                  <Separator />
-                  <div className="flex justify-between py-2">
-                    <span className="text-muted-foreground">Phone</span>
-                    <span className="font-medium">{user?.phone}</span>
+                  <div className="rounded-xl bg-muted/40 px-4 py-3">
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground">Phone</p>
+                    <p className="mt-1 font-medium break-all">{user?.phone}</p>
                   </div>
                 </div>
               )}
@@ -171,100 +175,107 @@ useEffect(() => {
           </Card>
 
           {/* Addresses */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-accent/10 flex items-center justify-center">
-                  <MapPin className="h-5 w-5 text-accent" />
-                </div>
-                <CardTitle>Delivery Addresses</CardTitle>
-              </div>
-              {!showAddAddress && (
-                <Button variant="outline" size="sm" onClick={() => setShowAddAddress(true)}>
-                  <Plus className="h-4 w-4" />
-                  Add Address
-                </Button>
-              )}
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {showAddAddress && (
-                <div className="p-4 rounded-lg border border-dashed border-border space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="addressLabel">Label</Label>
-                    <Input
-                      id="addressLabel"
-                      placeholder="e.g., Home, Office"
-                      value={newAddress.label}
-                      onChange={(e) => setNewAddress({ ...newAddress, label: e.target.value })}
-                    />
+          {ADDRESS_REQUIRED && (
+            <Card>
+              <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 rounded-full bg-accent/10 items-center justify-center">
+                    <MapPin className="h-5 w-5 text-accent" />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="addressText">Address</Label>
-                    <Textarea
-                      id="addressText"
-                      placeholder="Enter full address"
-                      value={newAddress.addressText}
-                      onChange={(e) => setNewAddress({ ...newAddress, addressText: e.target.value })}
-                      rows={2}
-                    />
-                  </div>
-                  <div className="flex gap-2">
-                    <Button onClick={handleAddAddress} size="sm">Add Address</Button>
-                    <Button variant="outline" size="sm" onClick={() => setShowAddAddress(false)}>Cancel</Button>
+                  <div>
+                    <CardTitle>Delivery Addresses</CardTitle>
+                    <p className="text-sm text-muted-foreground mt-1">Manage where your orders should go</p>
                   </div>
                 </div>
-              )}
+                {!showAddAddress && (
+                  <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => setShowAddAddress(true)}>
+                    <Plus className="h-4 w-4" />
+                    Add Address
+                  </Button>
+                )}
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {showAddAddress && (
+                  <div className="p-4 rounded-lg border border-dashed border-border space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="addressLabel">Label</Label>
+                      <Input
+                        id="addressLabel"
+                        placeholder="e.g., Home, Office"
+                        value={newAddress.label}
+                        onChange={(e) => setNewAddress({ ...newAddress, label: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="addressText">Address</Label>
+                      <Textarea
+                        id="addressText"
+                        placeholder="Enter full address"
+                        value={newAddress.addressText}
+                        onChange={(e) => setNewAddress({ ...newAddress, addressText: e.target.value })}
+                        rows={2}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <Button className="w-full sm:w-auto" onClick={handleAddAddress} size="sm">Add Address</Button>
+                      <Button className="w-full sm:w-auto" variant="outline" size="sm" onClick={() => setShowAddAddress(false)}>Cancel</Button>
+                    </div>
+                  </div>
+                )}
 
-              {addresses.length === 0 && !showAddAddress ? (
-                <p className="text-center text-muted-foreground py-4">
-                  No addresses saved yet
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {addresses.map((address) => (
-                    <div
-                      key={address.id}
-                      className="p-4 rounded-lg border border-border hover:border-accent/50 transition-colors"
-                    >
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium">{address.label}</span>
-                            {address.isDefault && (
-                              <Badge variant="secondary" className="text-xs">Default</Badge>
-                            )}
+                {addresses.length === 0 && !showAddAddress ? (
+                  <p className="text-center text-muted-foreground py-4">
+                    No addresses saved yet
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {addresses.map((address) => (
+                      <div
+                        key={address.id}
+                        className="rounded-lg border border-border p-4 transition-colors hover:border-accent/50"
+                      >
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                          <div className="flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-medium">{address.label}</span>
+                              {address.isDefault && (
+                                <Badge variant="secondary" className="text-xs">Default</Badge>
+                              )}
+                            </div>
+                            <p className="text-sm text-muted-foreground mt-1">
+                              {address.addressText}
+                            </p>
                           </div>
-                          <p className="text-sm text-muted-foreground mt-1">
-                            {address.addressText}
-                          </p>
-                        </div>
-                        <div className="flex gap-1">
-                          {!address.isDefault && (
+                          <div className="flex w-full gap-2 sm:w-auto sm:justify-end">
+                            {!address.isDefault && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="flex-1 sm:flex-none"
+                                onClick={() => handleSetDefault(address.id)}
+                              >
+                                <Check className="mr-2 h-4 w-4" />
+                                Set Default
+                              </Button>
+                            )}
                             <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={() => handleSetDefault(address.id)}
+                              variant="outline"
+                              size="sm"
+                              className="flex-1 text-destructive hover:text-destructive sm:flex-none"
+                              onClick={() => handleDeleteAddress(address.id)}
                             >
-                              <Check className="h-4 w-4" />
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Delete
                             </Button>
-                          )}
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-destructive hover:text-destructive"
-                            onClick={() => handleDeleteAddress(address.id)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </div>
       </main>
     </div>

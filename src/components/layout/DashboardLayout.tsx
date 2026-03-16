@@ -4,13 +4,21 @@ import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
+import {
   Package,
-  ShoppingCart,
   Users,
   LayoutDashboard,
   LogOut,
   ClipboardList,
   UserPlus,
+  Menu,
 } from 'lucide-react';
 
 interface DashboardLayoutProps {
@@ -47,8 +55,28 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
 
   const navItems = user?.role === 'admin' ? adminNavItems : employeeNavItems;
 
+  const mobileNav = (
+    <nav className="mt-6 space-y-2">
+      {navItems.map((item) => (
+        <Link
+          key={item.href}
+          to={item.href}
+          className={cn(
+            'flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors',
+            location.pathname === item.href
+              ? 'bg-sidebar-accent text-sidebar-primary'
+              : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground'
+          )}
+        >
+          {item.icon}
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+  );
+
   return (
-    <div className="flex h-screen">
+    <div className="flex min-h-screen bg-background">
       {/* Sidebar */}
       <aside className="hidden md:flex w-64 flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
         <div className="p-6 border-b border-sidebar-border">
@@ -105,11 +133,29 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
               <Package className="h-5 w-5 text-sidebar-primary" />
               <span>OrderFlow</span>
             </Link>
-            <Button variant="ghost" size="sm" onClick={handleLogout}>
-              <LogOut className="h-4 w-4" />
-            </Button>
+            <div className="flex items-center gap-2">
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button variant="ghost" size="icon">
+                    <Menu className="h-5 w-5" />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-[85vw] max-w-sm bg-sidebar text-sidebar-foreground border-sidebar-border">
+                  <SheetHeader>
+                    <SheetTitle className="text-sidebar-foreground">Navigation</SheetTitle>
+                    <SheetDescription className="text-sidebar-foreground/70">
+                      {user?.role} panel
+                    </SheetDescription>
+                  </SheetHeader>
+                  {mobileNav}
+                </SheetContent>
+              </Sheet>
+              <Button variant="ghost" size="icon" onClick={handleLogout}>
+                <LogOut className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
-          <nav className="flex overflow-x-auto px-4 pb-2 gap-1">
+          <nav className="flex overflow-x-auto px-4 pb-2 gap-1 scrollbar-none">
             {navItems.map((item) => (
               <Link
                 key={item.href}

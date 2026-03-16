@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -6,24 +7,32 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { CartProvider } from "@/contexts/CartContext";
 
-// Pages
-import Landing from "./pages/Landing";
-import Login from "./pages/auth/Login";
-import Signup from "./pages/auth/Signup";
-import Products from "./pages/customer/Products";
-import Cart from "./pages/customer/Cart";
-import Checkout from "./pages/customer/Checkout";
-import CustomerOrders from "./pages/customer/Orders";
-import Profile from "./pages/customer/Profile";
-import AdminDashboard from "./pages/admin/Dashboard";
-import AdminProducts from "./pages/admin/Products";
-import AdminOrders from "./pages/admin/Orders";
-import AdminCustomers from "./pages/admin/Customers";
-import AdminPlaceOrder from "./pages/admin/PlaceOrder";
-import EmployeeOrders from "./pages/employee/Orders";
-import NotFound from "./pages/NotFound";
+const Landing = lazy(() => import("./pages/Landing"));
+const Login = lazy(() => import("./pages/auth/Login"));
+const Signup = lazy(() => import("./pages/auth/Signup"));
+const Products = lazy(() => import("./pages/customer/Products"));
+const Cart = lazy(() => import("./pages/customer/Cart"));
+const Checkout = lazy(() => import("./pages/customer/Checkout"));
+const CustomerOrders = lazy(() => import("./pages/customer/Orders"));
+const Profile = lazy(() => import("./pages/customer/Profile"));
+const AdminDashboard = lazy(() => import("./pages/admin/Dashboard"));
+const AdminProducts = lazy(() => import("./pages/admin/Products"));
+const AdminOrders = lazy(() => import("./pages/admin/Orders"));
+const AdminCustomers = lazy(() => import("./pages/admin/Customers"));
+const AdminPlaceOrder = lazy(() => import("./pages/admin/PlaceOrder"));
+const EmployeeOrders = lazy(() => import("./pages/employee/Orders"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
+
+const RouteLoader = () => (
+  <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="text-center">
+      <p className="text-lg font-medium text-foreground">Loading...</p>
+      <p className="mt-2 text-sm text-muted-foreground">Preparing your dashboard</p>
+    </div>
+  </div>
+);
 
 // Protected Route wrapper
 const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode; allowedRoles?: string[] }) => {
@@ -52,88 +61,90 @@ const AppRoutes = () => {
   const { isAuthenticated, user } = useAuth();
 
   return (
-    <Routes>
-      {/* Public Routes */}
-      <Route path="/" element={isAuthenticated ? (
-        <Navigate to={user?.role === 'admin' ? '/admin' : user?.role === 'employee' ? '/employee' : '/products'} replace />
-      ) : (
-        <Landing />
-      )} />
-      <Route path="/login" element={isAuthenticated ? (
-        <Navigate to={user?.role === 'admin' ? '/admin' : user?.role === 'employee' ? '/employee' : '/products'} replace />
-      ) : (
-        <Login />
-      )} />
-      <Route path="/signup" element={isAuthenticated ? (
-        <Navigate to="/products" replace />
-      ) : (
-        <Signup />
-      )} />
+    <Suspense fallback={<RouteLoader />}>
+      <Routes>
+        {/* Public Routes */}
+        <Route path="/" element={isAuthenticated ? (
+          <Navigate to={user?.role === 'admin' ? '/admin' : user?.role === 'employee' ? '/employee' : '/products'} replace />
+        ) : (
+          <Landing />
+        )} />
+        <Route path="/login" element={isAuthenticated ? (
+          <Navigate to={user?.role === 'admin' ? '/admin' : user?.role === 'employee' ? '/employee' : '/products'} replace />
+        ) : (
+          <Login />
+        )} />
+        <Route path="/signup" element={isAuthenticated ? (
+          <Navigate to="/products" replace />
+        ) : (
+          <Signup />
+        )} />
 
-      {/* Customer Routes */}
-      <Route path="/products" element={
-        <ProtectedRoute allowedRoles={['customer']}>
-          <Products />
-        </ProtectedRoute>
-      } />
-      <Route path="/cart" element={
-        <ProtectedRoute allowedRoles={['customer']}>
-          <Cart />
-        </ProtectedRoute>
-      } />
-      <Route path="/checkout" element={
-        <ProtectedRoute allowedRoles={['customer']}>
-          <Checkout />
-        </ProtectedRoute>
-      } />
-      <Route path="/orders" element={
-        <ProtectedRoute allowedRoles={['customer']}>
-          <CustomerOrders />
-        </ProtectedRoute>
-      } />
-      <Route path="/profile" element={
-        <ProtectedRoute allowedRoles={['customer']}>
-          <Profile />
-        </ProtectedRoute>
-      } />
+        {/* Customer Routes */}
+        <Route path="/products" element={
+          <ProtectedRoute allowedRoles={['customer']}>
+            <Products />
+          </ProtectedRoute>
+        } />
+        <Route path="/cart" element={
+          <ProtectedRoute allowedRoles={['customer']}>
+            <Cart />
+          </ProtectedRoute>
+        } />
+        <Route path="/checkout" element={
+          <ProtectedRoute allowedRoles={['customer']}>
+            <Checkout />
+          </ProtectedRoute>
+        } />
+        <Route path="/orders" element={
+          <ProtectedRoute allowedRoles={['customer']}>
+            <CustomerOrders />
+          </ProtectedRoute>
+        } />
+        <Route path="/profile" element={
+          <ProtectedRoute allowedRoles={['customer']}>
+            <Profile />
+          </ProtectedRoute>
+        } />
 
-      {/* Admin Routes */}
-      <Route path="/admin" element={
-        <ProtectedRoute allowedRoles={['admin']}>
-          <AdminDashboard />
-        </ProtectedRoute>
-      } />
-      <Route path="/admin/products" element={
-        <ProtectedRoute allowedRoles={['admin']}>
-          <AdminProducts />
-        </ProtectedRoute>
-      } />
-      <Route path="/admin/orders" element={
-        <ProtectedRoute allowedRoles={['admin']}>
-          <AdminOrders />
-        </ProtectedRoute>
-      } />
-      <Route path="/admin/customers" element={
-        <ProtectedRoute allowedRoles={['admin']}>
-          <AdminCustomers />
-        </ProtectedRoute>
-      } />
-      <Route path="/admin/place-order" element={
-        <ProtectedRoute allowedRoles={['admin']}>
-          <AdminPlaceOrder />
-        </ProtectedRoute>
-      } />
+        {/* Admin Routes */}
+        <Route path="/admin" element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminDashboard />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin/products" element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminProducts />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin/orders" element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminOrders />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin/customers" element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminCustomers />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin/place-order" element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminPlaceOrder />
+          </ProtectedRoute>
+        } />
 
-      {/* Employee Routes */}
-      <Route path="/employee" element={
-        <ProtectedRoute allowedRoles={['employee']}>
-          <EmployeeOrders />
-        </ProtectedRoute>
-      } />
+        {/* Employee Routes */}
+        <Route path="/employee" element={
+          <ProtectedRoute allowedRoles={['employee']}>
+            <EmployeeOrders />
+          </ProtectedRoute>
+        } />
 
-      {/* 404 */}
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+        {/* 404 */}
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Suspense>
   );
 };
 

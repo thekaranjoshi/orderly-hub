@@ -129,10 +129,10 @@ const AdminProducts = () => {
 
   return (
     <DashboardLayout>
-      <div className="p-6 lg:p-8">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+      <div className="p-4 sm:p-6 lg:p-8">
+        <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-foreground mb-2">Products</h1>
+            <h1 className="text-2xl font-bold text-foreground sm:text-3xl mb-2">Products</h1>
             <p className="text-muted-foreground">Manage your product catalog</p>
           </div>
           
@@ -141,7 +141,7 @@ const AdminProducts = () => {
             setIsDialogOpen(open);
           }}>
             <DialogTrigger asChild>
-              <Button>
+              <Button className="w-full sm:w-auto">
                 <Plus className="h-4 w-4" />
                 Add Product
               </Button>
@@ -212,11 +212,11 @@ const AdminProducts = () => {
                     onCheckedChange={(checked) => setFormData({ ...formData, isActive: checked })}
                   />
                 </div>
-                <div className="flex gap-2 pt-4">
+                <div className="flex flex-col gap-2 pt-4 sm:flex-row">
                   <Button type="submit" className="flex-1">
                     {editingProduct ? 'Save Changes' : 'Add Product'}
                   </Button>
-                  <Button type="button" variant="outline" onClick={resetForm}>
+                  <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={resetForm}>
                     Cancel
                   </Button>
                 </div>
@@ -237,7 +237,7 @@ const AdminProducts = () => {
         </div>
 
         {/* Products Grid */}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 lg:gap-6">
           {filteredProducts.map((product) => (
             <Card key={product.id} className={!product.isActive ? 'opacity-60' : ''}>
               <div className="aspect-square relative overflow-hidden bg-muted">
@@ -253,16 +253,16 @@ const AdminProducts = () => {
                   {product.isActive ? 'Active' : 'Inactive'}
                 </Badge>
               </div>
-              <CardContent className="p-4">
+              <CardContent className="p-4 sm:p-5">
                 <h3 className="font-semibold text-foreground truncate">{product.name}</h3>
                 <p className="text-sm text-muted-foreground line-clamp-2 mt-1 mb-4">
                   {product.description}
                 </p>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                   <Button
                     variant="outline"
                     size="sm"
-                    className="flex-1"
+                    className="w-full sm:flex-1"
                     onClick={() => handleEdit(product)}
                   >
                     <Pencil className="h-3 w-3" />
@@ -271,17 +271,19 @@ const AdminProducts = () => {
                   <Button
                     variant="outline"
                     size="sm"
+                    className="w-full sm:w-auto"
                     onClick={() => handleToggleActive(product.id, !product.isActive)}
                   >
                     {product.isActive ? 'Deactivate' : 'Activate'}
                   </Button>
                   <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-destructive hover:text-destructive"
+                    variant="outline"
+                    size="sm"
+                    className="w-full text-destructive hover:text-destructive sm:w-auto"
                     onClick={() => handleDelete(product.id)}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Delete
                   </Button>
                 </div>
               </CardContent>

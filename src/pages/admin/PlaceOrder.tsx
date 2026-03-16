@@ -14,6 +14,7 @@ import { Plus, Minus, Trash2, ShoppingCart, User, MapPin, Loader2 } from 'lucide
 import { toast } from 'sonner';
 import { DialogHeader, Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { ADDRESS_REQUIRED } from '@/lib/appConfig';
 
 interface CartItem {
   productId: string;
@@ -48,7 +49,7 @@ const AdminPlaceOrder = () => {
 
   /* ---------- LOAD ADDRESSES WHEN CUSTOMER CHANGES ---------- */
   useEffect(() => {
-    if (!selectedCustomer) return;
+    if (!selectedCustomer || !ADDRESS_REQUIRED) return;
 
     addressService.listByUser(selectedCustomer).then(setAddresses);
     setSelectedAddress('');
@@ -85,7 +86,7 @@ const AdminPlaceOrder = () => {
 
   /* ---------- SUBMIT ORDER ---------- */
   const handleSubmit = async () => {
-    if (!selectedCustomer || !selectedAddress || cart.length === 0) {
+    if (!selectedCustomer || cart.length === 0 || (ADDRESS_REQUIRED && !selectedAddress)) {
       toast.error('Please complete all steps');
       return;
     }
@@ -118,24 +119,26 @@ const AdminPlaceOrder = () => {
     const phone = newCustomer.phone.trim();
     const addressText = newCustomer.addressText.trim();
 
-    if (!name || !phone || !addressText) {
-      toast.error('Please enter name, phone, and address');
+    if (!name || !phone || (ADDRESS_REQUIRED && !addressText)) {
+      toast.error(ADDRESS_REQUIRED ? 'Please enter name, phone, and address' : 'Please enter name and phone');
       return;
     }
 
     try {
       const createdCustomer = await customerService.createCustomer({ name, phone });
-      await addressService.create({
-        userId: createdCustomer.id,
-        label: 'Primary',
-        addressText,
-        isDefault: true,
-      });
+      if (ADDRESS_REQUIRED) {
+        await addressService.create({
+          userId: createdCustomer.id,
+          label: 'Primary',
+          addressText,
+          isDefault: true,
+        });
+      }
 
-      const [updatedCustomers, createdAddresses] = await Promise.all([
-        customerService.listCustomers(),
-        addressService.listByUser(createdCustomer.id),
-      ]);
+      const updatedCustomers = await customerService.listCustomers();
+      const createdAddresses = ADDRESS_REQUIRED
+        ? await addressService.listByUser(createdCustomer.id)
+        : [];
 
       setCustomers(updatedCustomers);
       setSelectedCustomer(createdCustomer.id);
@@ -152,20 +155,20 @@ const AdminPlaceOrder = () => {
 
   return (
     <DashboardLayout>
-      <div className="p-6 lg:p-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold">Place Order</h1>
+      <div className="p-4 sm:p-6 lg:p-8">
+        <div className="mb-6 sm:mb-8">
+          <h1 className="text-2xl font-bold sm:text-3xl">Place Order</h1>
           <p className="text-muted-foreground">
             Create an order on behalf of a customer
           </p>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-8">
+        <div className="grid gap-6 lg:grid-cols-3 lg:gap-8">
           {/* LEFT SIDE */}
           <div className="lg:col-span-2 space-y-6">
             {/* CUSTOMER */}
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
+              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <CardTitle className="flex items-center gap-2">
                   <User className="h-5 w-5" /> Customer Selection
                 </CardTitle>
@@ -194,7 +197,7 @@ const AdminPlaceOrder = () => {
                   </SelectContent>
                 </Select>
 
-                {selectedCustomer && (
+                {ADDRESS_REQUIRED && selectedCustomer && (
                   <>
                     <Label className="flex items-center gap-2 mt-4">
                       <MapPin className="h-4 w-4" /> Delivery Address
@@ -221,16 +224,16 @@ const AdminPlaceOrder = () => {
               <CardHeader>
                 <CardTitle>Select Products</CardTitle>
               </CardHeader>
-              <CardContent className="grid sm:grid-cols-2 gap-4">
+              <CardContent className="grid gap-4 sm:grid-cols-2">
                 {products.map(p => {
                   const item = cart.find(i => i.productId === p.id);
                   return (
-                    <div key={p.id} className="flex gap-3 p-3 border rounded-lg">
+                    <div key={p.id} className="flex gap-3 rounded-lg border p-3">
                       <img src={p.imageUrl} className="w-16 h-16 object-cover rounded" />
                       <div className="flex-1">
                         <p className="text-sm font-medium">{p.name}</p>
                         {item ? (
-                          <div className="flex items-center gap-2 mt-2">
+                          <div className="mt-2 flex items-center gap-2">
                             <Button size="icon" variant="outline" onClick={() => updateQuantity(p.id, item.quantity - 1)}>
                               <Minus className="h-3 w-3" />
                             </Button>
@@ -265,7 +268,7 @@ const AdminPlaceOrder = () => {
 
           {/* RIGHT SIDE */}
           <div>
-            <Card className="sticky top-24">
+            <Card className="lg:sticky lg:top-24">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <ShoppingCart className="h-5 w-5" /> Order Summary
@@ -296,7 +299,7 @@ const AdminPlaceOrder = () => {
                 <Button
                   size="lg"
                   className="w-full"
-                  disabled={isSubmitting || !cart.length || !selectedCustomer || !selectedAddress}
+                  disabled={isSubmitting || !cart.length || !selectedCustomer || (ADDRESS_REQUIRED && !selectedAddress)}
                   onClick={handleSubmit}
                 >
                   {isSubmitting ? (
@@ -334,13 +337,15 @@ const AdminPlaceOrder = () => {
             }
           />
 
-          <Input
-            placeholder="Address"
-            value={newCustomer.addressText}
-            onChange={(e) =>
-              setNewCustomer({ ...newCustomer, addressText: e.target.value })
-            }
-          />
+          {ADDRESS_REQUIRED && (
+            <Input
+              placeholder="Address"
+              value={newCustomer.addressText}
+              onChange={(e) =>
+                setNewCustomer({ ...newCustomer, addressText: e.target.value })
+              }
+            />
+          )}
 
           <Button
             onClick={handleAddCustomer}

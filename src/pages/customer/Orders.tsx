@@ -5,12 +5,16 @@ import { OrderStatus } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Package, ChevronDown, MapPin, Calendar } from 'lucide-react';
+import { Package, ChevronDown, MapPin, Calendar, MessageSquare, Send } from 'lucide-react';
 import { format } from 'date-fns';
 import { orderService } from '@/services/orderService';
 import { addressService } from '@/services/addressService';
 import { productService } from '@/services/productService';
+import { ADDRESS_REQUIRED } from '@/lib/appConfig';
+import { orderMessageService } from '@/services/orderMessageService';
+import { toast } from 'sonner';
 
 const statusColors: Record<OrderStatus, string> = {
   ordered: 'bg-blue-100 text-blue-700 border-blue-200',
@@ -35,6 +39,9 @@ const CustomerOrders = () => {
   const [orderItems, setOrderItems] = useState<Record<string, any[]>>({});
   const [addresses, setAddresses] = useState<Record<string, any>>({});
   const [products, setProducts] = useState<Record<string, any>>({});
+  const [messagesByOrder, setMessagesByOrder] = useState<Record<string, any[]>>({});
+  const [draftMessages, setDraftMessages] = useState<Record<string, string>>({});
+  const [sendingOrderId, setSendingOrderId] = useState<string | null>(null);
 
   useEffect(() => {
   if (!user) return;
@@ -58,7 +65,7 @@ const CustomerOrders = () => {
       for (const order of ordersData) {
         itemsMap[order.id] = await orderService.getItemsByOrder(order.id);
 
-        if (!addressMap[order.addressId]) {
+        if (ADDRESS_REQUIRED && order.addressId && !addressMap[order.addressId]) {
           const userAddresses = await addressService.listByUser(order.userId);
           userAddresses.forEach(a => {
             addressMap[a.id] = a;
@@ -90,13 +97,80 @@ const CustomerOrders = () => {
     );
   };
 
+  useEffect(() => {
+    if (!expandedOrders.length) return;
+
+    let active = true;
+
+    const loadMessages = async () => {
+      try {
+        const results = await Promise.all(
+          expandedOrders.map(async (orderId) => [orderId, await orderMessageService.listByOrder(orderId)] as const)
+        );
+
+        if (!active) return;
+
+        setMessagesByOrder((prev) => {
+          const next = { ...prev };
+          results.forEach(([orderId, messages]) => {
+            next[orderId] = messages;
+          });
+          return next;
+        });
+      } catch (error) {
+        console.error(error);
+      }
+    };
+
+    loadMessages();
+    const interval = window.setInterval(loadMessages, 15000);
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [expandedOrders]);
+
   const getOrderItems = (orderId: string) =>
   (orderItems[orderId] || []).map(item => ({
     ...item,
     product: products[item.productId],
   }));
 
-  const getAddress = (addressId: string) => addresses[addressId];
+  const getAddress = (addressId: string | null) => (addressId ? addresses[addressId] : undefined);
+  const getMessages = (orderId: string) => messagesByOrder[orderId] || [];
+
+  const sendMessage = async (orderId: string) => {
+    if (!user) return;
+
+    const message = draftMessages[orderId]?.trim();
+    if (!message) {
+      toast.error('Please write a message');
+      return;
+    }
+
+    setSendingOrderId(orderId);
+    try {
+      const createdMessage = await orderMessageService.create({
+        orderId,
+        senderUserId: user.id,
+        senderRole: 'customer',
+        message,
+      });
+
+      setMessagesByOrder((prev) => ({
+        ...prev,
+        [orderId]: [...(prev[orderId] || []), createdMessage],
+      }));
+      setDraftMessages((prev) => ({ ...prev, [orderId]: '' }));
+      toast.success('Message sent');
+    } catch (error) {
+      console.error(error);
+      toast.error('Failed to send message');
+    } finally {
+      setSendingOrderId(null);
+    }
+  };
 
   if (userOrders.length === 0) {
     return (
@@ -121,9 +195,9 @@ const CustomerOrders = () => {
     <div className="min-h-screen bg-background">
       <Header />
       
-      <main className="container py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground mb-2">My Orders</h1>
+      <main className="container py-6 sm:py-8">
+        <div className="mb-6 sm:mb-8">
+          <h1 className="text-2xl font-bold text-foreground sm:text-3xl mb-2">My Orders</h1>
           <p className="text-muted-foreground">Track and view your order history</p>
         </div>
 
@@ -139,14 +213,14 @@ const CustomerOrders = () => {
                 <Collapsible open={isExpanded} onOpenChange={() => toggleOrder(order.id)}>
                   <CollapsibleTrigger asChild>
                     <CardHeader className="cursor-pointer hover:bg-muted/50 transition-colors">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4">
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-3 sm:gap-4">
                           <div className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center">
                             <Package className="h-6 w-6 text-muted-foreground" />
                           </div>
-                          <div>
-                            <CardTitle className="text-base">Order #{order.id}</CardTitle>
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
+                          <div className="min-w-0">
+                            <CardTitle className="truncate text-base">Order #{order.id}</CardTitle>
+                            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                               <Calendar className="h-3 w-3" />
                               {format(new Date(order.createdAt), 'PPP')}
                               <span>•</span>
@@ -154,7 +228,7 @@ const CustomerOrders = () => {
                             </div>
                           </div>
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center justify-between gap-3 sm:justify-end">
                           <Badge variant="outline" className={statusColors[order.status]}>
                             {statusLabels[order.status]}
                           </Badge>
@@ -169,7 +243,8 @@ const CustomerOrders = () => {
                   <CollapsibleContent>
                     <CardContent className="pt-0">
                       {/* Status Timeline */}
-                      <div className="mb-6 flex items-center justify-between px-4">
+                      <div className="mb-6 overflow-x-auto pb-2">
+                        <div className="flex min-w-max items-center justify-between gap-2 px-1">
                         {(['ordered', 'packed', 'dispatched', 'in_transit', 'delivered'] as OrderStatus[]).map((status, index, arr) => {
                           const statusIndex = arr.indexOf(order.status);
                           const isCompleted = index <= statusIndex;
@@ -197,10 +272,11 @@ const CustomerOrders = () => {
                             </div>
                           );
                         })}
+                        </div>
                       </div>
 
                       {/* Delivery Address */}
-                      {address && (
+                      {ADDRESS_REQUIRED && address && (
                         <div className="mb-4 p-3 rounded-lg bg-muted/50">
                           <div className="flex items-start gap-2 text-sm">
                             <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
@@ -239,6 +315,66 @@ const CustomerOrders = () => {
                             </div>
                           </div>
                         ))}
+                      </div>
+
+                      <div className="mt-6 space-y-3 rounded-lg border border-border p-4">
+                        <div className="flex items-center gap-2">
+                          <MessageSquare className="h-4 w-4 text-muted-foreground" />
+                          <h4 className="text-sm font-medium">Order Support Chat</h4>
+                        </div>
+
+                        <div className="space-y-3">
+                          {getMessages(order.id).length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                              Ask the admin about missing, damaged, or incorrect items for this order.
+                            </p>
+                          ) : (
+                            getMessages(order.id).map((message) => {
+                              const isCustomer = message.senderRole === 'customer';
+
+                              return (
+                                <div
+                                  key={message.id}
+                                  className={`flex ${isCustomer ? 'justify-end' : 'justify-start'}`}
+                                >
+                                  <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${
+                                    isCustomer
+                                      ? 'bg-primary text-primary-foreground'
+                                      : 'bg-muted text-foreground'
+                                  }`}>
+                                    <p className="text-xs font-medium opacity-80">
+                                      {isCustomer ? 'You' : 'Admin'}
+                                    </p>
+                                    <p className="mt-1 whitespace-pre-wrap break-words">{message.message}</p>
+                                    <p className="mt-1 text-[11px] opacity-70">
+                                      {format(new Date(message.createdAt), 'PP p')}
+                                    </p>
+                                  </div>
+                                </div>
+                              );
+                            })
+                          )}
+                        </div>
+
+                        <div className="space-y-2">
+                          <Textarea
+                            placeholder="Write your message about this order..."
+                            value={draftMessages[order.id] || ''}
+                            onChange={(e) =>
+                              setDraftMessages((prev) => ({ ...prev, [order.id]: e.target.value }))
+                            }
+                            rows={3}
+                          />
+                          <Button
+                            type="button"
+                            className="w-full sm:w-auto"
+                            onClick={() => sendMessage(order.id)}
+                            disabled={sendingOrderId === order.id}
+                          >
+                            <Send className="h-4 w-4" />
+                            {sendingOrderId === order.id ? 'Sending...' : 'Send Message'}
+                          </Button>
+                        </div>
                       </div>
                     </CardContent>
                   </CollapsibleContent>

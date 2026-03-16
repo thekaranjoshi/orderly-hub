@@ -62,15 +62,15 @@ const Products = () => {
     <div className="min-h-screen bg-background">
       <Header />
 
-      <main className="container py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground mb-2">Products</h1>
+      <main className="container py-6 sm:py-8">
+        <div className="mb-6 sm:mb-8">
+          <h1 className="text-2xl font-bold text-foreground sm:text-3xl mb-2">Products</h1>
           <p className="text-muted-foreground">
             Browse our catalog and add items to your cart
           </p>
         </div>
 
-        <div className="relative mb-8 max-w-md">
+        <div className="relative mb-6 max-w-md sm:mb-8">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search products..."
@@ -88,7 +88,7 @@ const Products = () => {
         )}
 
         {/* 🔹 Products grid */}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
           {filteredProducts.map((product) => {
             const quantity = getCartQuantity(product.id);
 
@@ -110,7 +110,7 @@ const Products = () => {
                   )}
                 </div>
 
-                <CardContent className="p-4">
+                <CardContent className="p-4 sm:p-5">
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <h3 className="font-semibold text-foreground mb-1 truncate cursor-help">
@@ -135,7 +135,7 @@ const Products = () => {
                       Add to Cart
                     </Button>
                   ) : (
-                    <div className="flex items-center justify-center gap-3">
+                    <div className="flex items-center justify-center gap-2 sm:gap-3">
                       <Button
                         variant="outline"
                         size="icon"
@@ -155,7 +155,7 @@ const Products = () => {
                             parseInt(e.target.value) || 0
                           )
                         }
-                        className="w-16 text-center"
+                        className="h-10 w-14 text-center sm:w-16"
                       />
                       <Button
                         variant="outline"
