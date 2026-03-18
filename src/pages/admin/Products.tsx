@@ -1,6 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { useEffect } from 'react';
 import { productService } from '@/services/productService';
 import { Product } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -8,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
@@ -20,9 +19,12 @@ import {
 } from '@/components/ui/dialog';
 import { Plus, Pencil, Trash2, Search, Package } from 'lucide-react';
 import { toast } from 'sonner';
+import { optimizeProductImage } from '@/lib/imageUtils';
+import { ProductImage } from '@/components/ProductImage';
+import { ProductGridSkeleton } from '@/components/ProductGridSkeleton';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 const AdminProducts = () => {
-  const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -34,65 +36,31 @@ const AdminProducts = () => {
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [actionProductId, setActionProductId] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
-  const fileToDataUrl = (file: File) =>
-    new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ''));
-      reader.onerror = () => reject(new Error('Failed to read image'));
-      reader.readAsDataURL(file);
-    });
+  const {
+    data: products = [],
+    isLoading: isFetchingProducts,
+    isError,
+    refetch: refetchProducts,
+  } = useQuery({
+    queryKey: ['products', 'all'],
+    queryFn: productService.listAll,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
+  });
 
-  const filteredProducts = products.filter(p =>
-    p.name.toLowerCase().includes(search.toLowerCase())
+  const filteredProducts = products.filter((product) =>
+    product.name.toLowerCase().includes(search.toLowerCase())
   );
 
   useEffect(() => {
-  productService
-    .listAll()
-    .then(setProducts)
-    .catch(() => toast.error('Failed to load products'));
-}, []);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-
-  if (!formData.name || !formData.description) {
-    toast.error('Please fill required fields');
-    return;
-  }
-
-  try {
-    const finalImageUrl = imageFile
-      ? await fileToDataUrl(imageFile)
-      : formData.imageUrl;
-
-    if (editingProduct) {
-      await productService.update(editingProduct.id, {
-        name: formData.name,
-        description: formData.description,
-        imageUrl: finalImageUrl,
-        isActive: formData.isActive,
-      });
-      toast.success('Product updated successfully');
-    } else {
-      await productService.create({
-        name: formData.name,
-        description: formData.description,
-        imageUrl: finalImageUrl,
-        isActive: formData.isActive,
-      });
-      toast.success('Product added successfully');
+    if (isError) {
+      toast.error('Failed to load products');
     }
-
-    const updated = await productService.listAll();
-    setProducts(updated);
-    resetForm();
-
-  } catch {
-    toast.error('Failed to save product');
-  }
-};
+  }, [isError]);
 
   const resetForm = () => {
     setFormData({ name: '', description: '', imageUrl: '', isActive: true });
@@ -100,6 +68,58 @@ const AdminProducts = () => {
     setImagePreviewUrl('');
     setEditingProduct(null);
     setIsDialogOpen(false);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!formData.name || !formData.description) {
+      toast.error('Please fill required fields');
+      return;
+    }
+
+    setIsSaving(true);
+
+    try {
+      let finalImageUrl = formData.imageUrl;
+
+      if (imageFile) {
+        const optimizedFile = await optimizeProductImage(imageFile);
+        finalImageUrl = await productService.uploadImage(optimizedFile);
+      }
+
+      if (editingProduct) {
+        await productService.update(editingProduct.id, {
+          name: formData.name,
+          description: formData.description,
+          imageUrl: finalImageUrl,
+          isActive: formData.isActive,
+        });
+
+        if (imageFile && editingProduct.imageUrl && editingProduct.imageUrl !== finalImageUrl) {
+          await productService.deleteImageByUrl(editingProduct.imageUrl);
+        }
+
+        toast.success('Product updated successfully');
+      } else {
+        await productService.create({
+          name: formData.name,
+          description: formData.description,
+          imageUrl: finalImageUrl,
+          isActive: formData.isActive,
+        });
+        toast.success('Product added successfully');
+      }
+
+      await refetchProducts();
+      await queryClient.invalidateQueries({ queryKey: ['products', 'active'] });
+      resetForm();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to save product';
+      toast.error(message);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleEdit = (product: Product) => {
@@ -116,30 +136,51 @@ const AdminProducts = () => {
   };
 
   const handleDelete = async (id: string) => {
-  await productService.remove(id);
-  setProducts(await productService.listAll());
-  toast.success('Product deleted');
-};
+    setActionProductId(id);
+    try {
+      await productService.remove(id);
+      await refetchProducts();
+      await queryClient.invalidateQueries({ queryKey: ['products', 'active'] });
+      toast.success('Product deleted');
+    } catch {
+      toast.error('Failed to delete product');
+    } finally {
+      setActionProductId(null);
+    }
+  };
 
   const handleToggleActive = async (id: string, isActive: boolean) => {
-  await productService.update(id, { isActive });
-  setProducts(await productService.listAll());
-  toast.success(isActive ? 'Product activated' : 'Product deactivated');
-};
+    setActionProductId(id);
+    try {
+      await productService.update(id, { isActive });
+      await refetchProducts();
+      await queryClient.invalidateQueries({ queryKey: ['products', 'active'] });
+      toast.success(isActive ? 'Product activated' : 'Product deactivated');
+    } catch {
+      toast.error('Failed to update product status');
+    } finally {
+      setActionProductId(null);
+    }
+  };
 
   return (
     <DashboardLayout>
       <div className="p-4 sm:p-6 lg:p-8">
         <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-foreground sm:text-3xl mb-2">Products</h1>
+            <h1 className="mb-2 text-2xl font-bold text-foreground sm:text-3xl">Products</h1>
             <p className="text-muted-foreground">Manage your product catalog</p>
           </div>
-          
-          <Dialog open={isDialogOpen} onOpenChange={(open) => {
-            if (!open) resetForm();
-            setIsDialogOpen(open);
-          }}>
+
+          <Dialog
+            open={isDialogOpen}
+            onOpenChange={(open) => {
+              if (!open) {
+                resetForm();
+              }
+              setIsDialogOpen(open);
+            }}
+          >
             <DialogTrigger asChild>
               <Button className="w-full sm:w-auto">
                 <Plus className="h-4 w-4" />
@@ -183,25 +224,33 @@ const AdminProducts = () => {
                     accept="image/*"
                     onChange={(e) => {
                       const file = e.target.files?.[0] || null;
-                      setImageFile(file);
 
                       if (!file) {
+                        setImageFile(null);
                         setImagePreviewUrl(formData.imageUrl || '');
                         return;
                       }
 
-                      const objectUrl = URL.createObjectURL(file);
-                      setImagePreviewUrl(objectUrl);
+                      if (file.size > 1024 * 1024) {
+                        toast.error('Product image must be 1 MB or smaller');
+                        e.currentTarget.value = '';
+                        return;
+                      }
+
+                      setImageFile(file);
+                      setImagePreviewUrl(URL.createObjectURL(file));
                     }}
                   />
+                  <p className="text-xs text-muted-foreground">
+                    Max size: 1 MB. Images are optimized before upload.
+                  </p>
                   {imagePreviewUrl && (
-                    <div className="w-24 h-24 rounded border border-border overflow-hidden bg-muted">
-                      <img
-                        src={imagePreviewUrl}
-                        alt="Preview"
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
+                    <ProductImage
+                      src={imagePreviewUrl}
+                      alt="Preview"
+                      className="h-24 w-24 rounded border border-border"
+                      imageClassName="h-full w-full object-cover"
+                    />
                   )}
                 </div>
                 <div className="flex items-center justify-between">
@@ -213,10 +262,15 @@ const AdminProducts = () => {
                   />
                 </div>
                 <div className="flex flex-col gap-2 pt-4 sm:flex-row">
-                  <Button type="submit" className="flex-1">
-                    {editingProduct ? 'Save Changes' : 'Add Product'}
+                  <Button type="submit" className="flex-1" disabled={isSaving}>
+                    {isSaving ? 'Saving...' : editingProduct ? 'Save Changes' : 'Add Product'}
                   </Button>
-                  <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={resetForm}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full sm:w-auto"
+                    onClick={resetForm}
+                  >
                     Cancel
                   </Button>
                 </div>
@@ -225,9 +279,8 @@ const AdminProducts = () => {
           </Dialog>
         </div>
 
-        {/* Search */}
         <div className="relative mb-6 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search products..."
             value={search}
@@ -236,64 +289,74 @@ const AdminProducts = () => {
           />
         </div>
 
-        {/* Products Grid */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 lg:gap-6">
-          {filteredProducts.map((product) => (
-            <Card key={product.id} className={!product.isActive ? 'opacity-60' : ''}>
-              <div className="aspect-square relative overflow-hidden bg-muted">
-                <img
-                  src={product.imageUrl}
-                  alt={product.name}
-                  className="w-full h-full object-cover"
-                />
-                <Badge
-                  variant={product.isActive ? 'default' : 'secondary'}
-                  className="absolute top-2 right-2"
-                >
-                  {product.isActive ? 'Active' : 'Inactive'}
-                </Badge>
-              </div>
-              <CardContent className="p-4 sm:p-5">
-                <h3 className="font-semibold text-foreground truncate">{product.name}</h3>
-                <p className="text-sm text-muted-foreground line-clamp-2 mt-1 mb-4">
-                  {product.description}
-                </p>
-                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full sm:flex-1"
-                    onClick={() => handleEdit(product)}
+        {isFetchingProducts ? (
+          <ProductGridSkeleton />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 lg:gap-6">
+            {filteredProducts.map((product) => (
+              <Card key={product.id} className={!product.isActive ? 'opacity-60' : ''}>
+                <div className="aspect-square relative">
+                  <ProductImage
+                    src={product.imageUrl}
+                    alt={product.name}
+                    className="h-full w-full"
+                    imageClassName="h-full w-full object-cover"
+                  />
+                  <Badge
+                    variant={product.isActive ? 'default' : 'secondary'}
+                    className="absolute right-2 top-2"
                   >
-                    <Pencil className="h-3 w-3" />
-                    Edit
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full sm:w-auto"
-                    onClick={() => handleToggleActive(product.id, !product.isActive)}
-                  >
-                    {product.isActive ? 'Deactivate' : 'Activate'}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full text-destructive hover:text-destructive sm:w-auto"
-                    onClick={() => handleDelete(product.id)}
-                  >
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    Delete
-                  </Button>
+                    {product.isActive ? 'Active' : 'Inactive'}
+                  </Badge>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                <CardContent className="p-4 sm:p-5">
+                  <h3 className="truncate font-semibold text-foreground">{product.name}</h3>
+                  <p className="mb-4 mt-1 line-clamp-2 text-sm text-muted-foreground">
+                    {product.description}
+                  </p>
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full justify-center"
+                        disabled={actionProductId === product.id}
+                        onClick={() => handleEdit(product)}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full justify-center"
+                        disabled={actionProductId === product.id}
+                        onClick={() => handleToggleActive(product.id, !product.isActive)}
+                      >
+                        <Package className="h-3.5 w-3.5" />
+                        {product.isActive ? 'Deactivate' : 'Activate'}
+                      </Button>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full justify-center border-destructive/30 text-destructive hover:border-destructive/50 hover:bg-destructive/5 hover:text-destructive"
+                      disabled={actionProductId === product.id}
+                      onClick={() => handleDelete(product.id)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      {actionProductId === product.id ? 'Deleting...' : 'Delete Product'}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
 
-        {filteredProducts.length === 0 && (
-          <div className="text-center py-12">
-            <Package className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+        {!isFetchingProducts && filteredProducts.length === 0 && (
+          <div className="py-12 text-center">
+            <Package className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
             <p className="text-muted-foreground">No products found</p>
           </div>
         )}

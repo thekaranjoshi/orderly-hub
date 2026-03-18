@@ -28,8 +28,9 @@ const Login = () => {
       await authService.sendOtp(phone); // 👈 ADD THIS
       setStep('otp');
       toast.success('OTP sent to your phone');
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to send OTP');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to send OTP';
+      toast.error(message);
     }
   };
 
@@ -49,7 +50,6 @@ const Login = () => {
     }
     
     toast.success('Welcome back!');
-    // Get user role from localStorage to redirect
     const stored = localStorage.getItem('orderflow_user');
     if (stored) {
       const user = JSON.parse(stored);
@@ -63,7 +63,10 @@ const Login = () => {
         default:
           navigate('/products');
       }
+      return;
     }
+
+    navigate('/products');
   };
 
   return (
@@ -129,9 +132,11 @@ const Login = () => {
                     className="text-center text-2xl tracking-widest"
                     required
                   />
-                  <p className="text-xs text-muted-foreground text-center">
-                    Demo OTP: 111111
-                  </p>
+                  {authService.isDemoMode() && (
+                    <p className="text-xs text-muted-foreground text-center">
+                      Demo OTP: 111111
+                    </p>
+                  )}
                 </div>
                 <Button type="submit" className="w-full" size="lg" disabled={isLoading}>
                   {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}

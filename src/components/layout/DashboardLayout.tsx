@@ -76,9 +76,9 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   );
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex h-screen overflow-hidden bg-background">
       {/* Sidebar */}
-      <aside className="hidden md:flex w-64 flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
+      <aside className="hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:flex">
         <div className="p-6 border-b border-sidebar-border">
           <Link to="/" className="flex items-center gap-2 font-semibold text-lg">
             <Package className="h-6 w-6 text-sidebar-primary" />
@@ -126,7 +126,7 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
       </aside>
 
       {/* Mobile Header */}
-      <div className="flex flex-col flex-1">
+      <div className="flex min-h-0 flex-1 flex-col">
         <header className="md:hidden sticky top-0 z-50 w-full border-b border-border bg-sidebar text-sidebar-foreground">
           <div className="flex h-14 items-center justify-between px-4">
             <Link to="/" className="flex items-center gap-2 font-semibold">
@@ -175,7 +175,7 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 bg-background overflow-y-auto">
+        <main className="flex-1 overflow-y-auto bg-background">
           {children}
         </main>
       </div>

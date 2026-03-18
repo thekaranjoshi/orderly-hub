@@ -36,8 +36,12 @@ const RouteLoader = () => (
 
 // Protected Route wrapper
 const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode; allowedRoles?: string[] }) => {
-  const { user, isAuthenticated } = useAuth();
-  
+  const { user, isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return <RouteLoader />;
+  }
+
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
@@ -58,7 +62,11 @@ const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode;
 };
 
 const AppRoutes = () => {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
+
+  if (isLoading) {
+    return <RouteLoader />;
+  }
 
   return (
     <Suspense fallback={<RouteLoader />}>

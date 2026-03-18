@@ -50,6 +50,37 @@ export const addressService = {
   };
 },
 
+update: async (addressId: string, payload: Omit<Address, 'id'>) => {
+  if (payload.isDefault) {
+    await supabase
+      .from('addresses')
+      .update({ is_default: false })
+      .eq('user_id', payload.userId)
+      .neq('id', addressId);
+  }
+
+  const { data, error } = await supabase
+    .from('addresses')
+    .update({
+      label: payload.label,
+      address_text: payload.addressText,
+      is_default: payload.isDefault,
+    })
+    .eq('id', addressId)
+    .select('*')
+    .single();
+
+  if (error) throw error;
+
+  return {
+    id: data.id,
+    userId: data.user_id,
+    label: data.label,
+    addressText: data.address_text,
+    isDefault: data.is_default,
+  };
+},
+
 delete: async (addressId: string) => {
   const { error } = await supabase
     .from('addresses')

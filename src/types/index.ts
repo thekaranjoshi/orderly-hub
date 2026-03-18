@@ -8,6 +8,12 @@ export interface User {
   createdAt: string;
 }
 
+export interface CustomerSummary {
+  id: string;
+  name: string;
+  phone: string;
+}
+
 export interface Address {
   id: string;
   userId: string;
