@@ -28,7 +28,8 @@ interface ProfileRecord {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-const USER_STORAGE_KEY = 'orderflow_user';
+export const USER_STORAGE_KEY = 'orderly_hub_user';
+const LEGACY_USER_STORAGE_KEY = 'orderflow_user';
 
 const fetchUserByPhone = async (phone: string): Promise<ProfileRecord | null> => {
   const { data, error } = await supabase
@@ -65,7 +66,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const bootstrapDemoUser = useCallback(() => {
-    const stored = localStorage.getItem(USER_STORAGE_KEY);
+    const stored = localStorage.getItem(USER_STORAGE_KEY) || localStorage.getItem(LEGACY_USER_STORAGE_KEY);
 
     if (!stored) {
       persistUser(null);
@@ -73,7 +74,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
 
     try {
-      persistUser(JSON.parse(stored));
+      const parsedUser = JSON.parse(stored);
+      localStorage.removeItem(LEGACY_USER_STORAGE_KEY);
+      persistUser(parsedUser);
     } catch {
       persistUser(null);
     }

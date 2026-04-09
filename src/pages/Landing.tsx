@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Package, ShoppingCart, Users, ClipboardList, ArrowRight, CheckCircle } from 'lucide-react';
+import { APP_NAME } from '@/lib/appConfig';
 
 const Landing = () => {
   const features = [
@@ -38,17 +39,18 @@ const Landing = () => {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-hero text-primary-foreground">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_35%,hsl(192_92%_54%/0.18),transparent_42%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_78%_70%,hsl(217_100%_72%/0.14),transparent_38%)]" />
-        <div className="absolute inset-0 opacity-30 [background-image:linear-gradient(hsl(0_0%_100%/0.04)_1px,transparent_1px),linear-gradient(90deg,hsl(0_0%_100%/0.04)_1px,transparent_1px)] [background-size:48px_48px]" />
+      <section className="relative overflow-hidden bg-[linear-gradient(135deg,hsl(214_100%_97%)_0%,hsl(210_100%_99%)_38%,hsl(217_74%_92%)_100%)] text-foreground">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_22%,hsl(212_100%_82%/0.42),transparent_32%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_82%_18%,hsl(217_84%_70%/0.22),transparent_30%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_78%_72%,hsl(213_100%_88%/0.46),transparent_28%)]" />
+        <div className="absolute inset-0 opacity-40 [background-image:linear-gradient(hsl(217_35%_30%/0.06)_1px,transparent_1px),linear-gradient(90deg,hsl(217_35%_30%/0.06)_1px,transparent_1px)] [background-size:48px_48px]" />
         
         <header className="relative z-10 container flex items-center justify-between py-4">
           <div className="flex items-center gap-3 text-lg font-semibold">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/12 ring-1 ring-white/10 backdrop-blur">
-              <Package className="h-5 w-5 text-accent" />
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-primary shadow-[0_18px_34px_-20px_hsl(var(--primary))]">
+              <Package className="h-5 w-5 text-primary-foreground" />
             </span>
-            <span>OrderFlow</span>
+            <span>{APP_NAME}</span>
           </div>
           <Link to="/login">
             <Button variant="hero" size="lg">
@@ -60,15 +62,17 @@ const Landing = () => {
 
         <div className="relative z-10 container py-24 md:py-32">
           <div className="mx-auto max-w-3xl text-center animate-slide-up">
-            <div className="mb-5 inline-flex items-center rounded-full border border-white/15 bg-white/8 px-4 py-1.5 text-sm text-primary-foreground/80 backdrop-blur">
+            <div className="mb-5 inline-flex items-center rounded-full border border-primary/10 bg-white/70 px-4 py-1.5 text-sm text-primary shadow-sm backdrop-blur">
               Built for modern internal ordering flows
             </div>
-            <h1 className="mb-6 text-4xl font-bold tracking-tight md:text-5xl lg:text-6xl">
+            <h1 className="mb-6 text-4xl font-bold tracking-tight text-foreground md:text-5xl lg:text-6xl">
               A cleaner way to manage
-              <span className="block text-accent">catalogs, carts, and customer orders</span>
+              <span className="block bg-gradient-primary bg-clip-text text-transparent">
+                catalogs, carts, and customer orders
+              </span>
             </h1>
-            <p className="mx-auto mb-8 max-w-2xl text-lg text-primary-foreground/80 md:text-xl">
-              OrderFlow helps small teams handle product selection, customer ordering, and order tracking in one focused experience without the noise of full e-commerce complexity.
+            <p className="mx-auto mb-8 max-w-2xl text-lg text-foreground/72 md:text-xl">
+              {APP_NAME} helps small teams handle product selection, customer ordering, and order tracking in one focused experience without the noise of full e-commerce complexity.
             </p>
             <div className="flex flex-col justify-center gap-4 sm:flex-row">
               <Link to="/login">
@@ -78,7 +82,7 @@ const Landing = () => {
                 </Button>
               </Link>
             </div>
-            <p className="mt-6 text-sm text-primary-foreground/60">
+            <p className="mt-6 text-sm text-foreground/55">
               Demo credentials: Phone 1000000001 (Admin), 1000000002 (Employee), 1000000003 (Customer) • OTP: 111111
             </p>
           </div>
@@ -93,7 +97,7 @@ const Landing = () => {
       </section>
 
       {/* Features Section */}
-      <section className="py-20 md:py-28 bg-background">
+      <section className="bg-background py-20 md:py-28">
         <div className="container">
           <div className="mb-16 text-center">
             <h2 className="mb-4 text-3xl font-bold text-foreground md:text-4xl">
@@ -104,14 +108,14 @@ const Landing = () => {
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             {features.map((feature, index) => (
               <div
                 key={index}
-                className="group rounded-2xl border border-border/80 bg-card/90 p-6 shadow-[0_14px_40px_-28px_hsl(var(--foreground)/0.28)] transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:shadow-[0_28px_60px_-30px_hsl(var(--accent)/0.28)]"
+                className="group rounded-[1.75rem] border border-primary/8 bg-[linear-gradient(180deg,hsl(0_0%_100%)_0%,hsl(210_60%_99%)_100%)] p-6 shadow-[0_18px_50px_-30px_hsl(var(--foreground)/0.24)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/20 hover:shadow-[0_28px_70px_-34px_hsl(var(--primary)/0.24)]"
                 style={{ animationDelay: `${index * 100}ms` }}
               >
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-accent/10 text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground">
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/8 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                   {feature.icon}
                 </div>
                 <h3 className="mb-2 text-lg font-semibold text-foreground">{feature.title}</h3>
@@ -123,15 +127,15 @@ const Landing = () => {
       </section>
 
       {/* Benefits Section */}
-      <section className="py-20 md:py-28 bg-muted/50">
+      <section className="bg-[linear-gradient(180deg,hsl(210_40%_98%)_0%,hsl(213_45%_96%)_100%)] py-20 md:py-28">
         <div className="container">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
+          <div className="grid items-center gap-12 lg:grid-cols-2">
             <div>
               <h2 className="mb-6 text-3xl font-bold text-foreground md:text-4xl">
                 Practical by design, polished in daily use
               </h2>
               <p className="mb-8 text-lg text-muted-foreground">
-                OrderFlow is ideal for businesses that want a fast internal ordering setup with enough structure to stay organized, without turning simple operations into a heavyweight system.
+                {APP_NAME} is ideal for businesses that want a fast internal ordering setup with enough structure to stay organized, without turning simple operations into a heavyweight system.
               </p>
               <ul className="space-y-4">
                 {benefits.map((benefit, index) => (
@@ -143,21 +147,22 @@ const Landing = () => {
               </ul>
             </div>
             <div className="relative">
-              <div className="flex aspect-square items-center justify-center rounded-[2rem] bg-gradient-to-br from-primary/10 via-accent/10 to-primary/5 p-8">
+              <div className="absolute inset-8 rounded-full bg-primary/8 blur-3xl" />
+              <div className="relative flex aspect-square items-center justify-center rounded-[2rem] bg-[linear-gradient(145deg,hsl(0_0%_100%)_0%,hsl(214_100%_97%)_100%)] p-8 shadow-[0_30px_80px_-40px_hsl(var(--primary)/0.28)] ring-1 ring-primary/8">
                 <div className="grid w-full max-w-sm grid-cols-2 gap-4">
-                  <div className="rounded-2xl bg-card p-4 shadow-[0_18px_40px_-24px_hsl(var(--foreground)/0.22)]">
+                  <div className="rounded-2xl bg-card p-4 shadow-[0_18px_40px_-24px_hsl(var(--foreground)/0.18)]">
                     <div className="text-3xl font-bold text-primary">150+</div>
                     <div className="text-sm text-muted-foreground">Orders Today</div>
                   </div>
-                  <div className="rounded-2xl bg-card p-4 shadow-[0_18px_40px_-24px_hsl(var(--foreground)/0.22)]">
-                    <div className="text-3xl font-bold text-accent">48</div>
+                  <div className="rounded-2xl bg-card p-4 shadow-[0_18px_40px_-24px_hsl(var(--foreground)/0.18)]">
+                    <div className="text-3xl font-bold text-primary">48</div>
                     <div className="text-sm text-muted-foreground">Products</div>
                   </div>
-                  <div className="rounded-2xl bg-card p-4 shadow-[0_18px_40px_-24px_hsl(var(--foreground)/0.22)]">
+                  <div className="rounded-2xl bg-card p-4 shadow-[0_18px_40px_-24px_hsl(var(--foreground)/0.18)]">
                     <div className="text-3xl font-bold text-success">98%</div>
                     <div className="text-sm text-muted-foreground">Delivered</div>
                   </div>
-                  <div className="rounded-2xl bg-card p-4 shadow-[0_18px_40px_-24px_hsl(var(--foreground)/0.22)]">
+                  <div className="rounded-2xl bg-card p-4 shadow-[0_18px_40px_-24px_hsl(var(--foreground)/0.18)]">
                     <div className="text-3xl font-bold text-warning">12</div>
                     <div className="text-sm text-muted-foreground">In Transit</div>
                   </div>
@@ -169,7 +174,7 @@ const Landing = () => {
       </section>
 
       {/* CTA Section */}
-      <section className="py-20 md:py-28 bg-gradient-hero text-primary-foreground">
+      <section className="bg-[linear-gradient(135deg,hsl(217_91%_22%)_0%,hsl(219_72%_27%)_55%,hsl(223_57%_18%)_100%)] py-20 text-primary-foreground md:py-28">
         <div className="container text-center">
           <h2 className="mb-4 text-3xl font-bold md:text-4xl">
             Ready to run ordering with less friction?
@@ -189,7 +194,7 @@ const Landing = () => {
       {/* Footer */}
       <footer className="py-8 bg-card border-t border-border">
         <div className="container text-center text-sm text-muted-foreground">
-          <p>© 2026 OrderFlow. Designed for streamlined internal operations.</p>
+          <p>© 2026 {APP_NAME}. Designed for streamlined internal operations.</p>
         </div>
       </footer>
     </div>

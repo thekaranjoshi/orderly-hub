@@ -40,9 +40,9 @@ const Signup = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-hero flex flex-col">
+    <div className="flex min-h-screen flex-col bg-gradient-hero">
       <header className="container py-4">
-        <Link to="/login" className="inline-flex items-center gap-2 text-primary-foreground/80 hover:text-primary-foreground transition-colors">
+        <Link to="/login" className="inline-flex items-center gap-2 text-primary-foreground transition-colors hover:text-white">
           <ArrowLeft className="h-4 w-4" />
           Back to login
         </Link>
@@ -109,7 +109,7 @@ const Signup = () => {
               
               <p className="text-center text-sm text-muted-foreground">
                 Already have an account?{' '}
-                <Link to="/login" className="text-accent hover:underline font-medium">
+                <Link to="/login" className="font-medium text-primary hover:underline">
                   Login
                 </Link>
               </p>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { customerService } from '@/services/customerService';
@@ -75,7 +75,7 @@ const AdminPlaceOrder = () => {
     setSelectedAddress('');
   }, [selectedCustomer]);
 
-  const loadCustomers = async (options?: { reset?: boolean; search?: string }) => {
+  const loadCustomers = useCallback(async (options?: { reset?: boolean; search?: string }) => {
     const reset = options?.reset ?? false;
     const search = options?.search ?? customerSearch;
     const nextOffset = reset ? 0 : customerOffset;
@@ -109,7 +109,7 @@ const AdminPlaceOrder = () => {
     } finally {
       setLoadingCustomers(false);
     }
-  };
+  }, [customerHasMore, customerOffset, customerSearch, loadingCustomers]);
 
   useEffect(() => {
     if (!customerPickerOpen) {
@@ -117,7 +117,7 @@ const AdminPlaceOrder = () => {
     }
 
     void loadCustomers({ reset: true, search: customerSearch });
-  }, [customerPickerOpen, customerSearch]);
+  }, [customerPickerOpen, customerSearch, loadCustomers]);
 
   const filteredProducts = useMemo(
     () => products.filter((product) =>
@@ -229,7 +229,7 @@ const AdminPlaceOrder = () => {
 
   return (
     <DashboardLayout>
-      <div className="p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
         <div className="mb-6 sm:mb-8">
           <h1 className="text-2xl font-bold sm:text-3xl">Place Order</h1>
           <p className="text-muted-foreground">Create an order on behalf of a customer</p>
@@ -237,14 +237,14 @@ const AdminPlaceOrder = () => {
 
         <div className="grid gap-6 lg:grid-cols-3 lg:gap-8">
           <div className="space-y-6 lg:col-span-2">
-            <Card>
+            <Card className="border-border/80 shadow-sm">
               <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <CardTitle className="flex items-center gap-2">
                   <User className="h-5 w-5" />
                   Customer Selection
                 </CardTitle>
 
-                <Button variant="outline" size="sm" onClick={() => setShowAddCustomer(true)}>
+                <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => setShowAddCustomer(true)}>
                   <Plus className="h-4 w-4" />
                   Add Customer
                 </Button>
@@ -265,7 +265,7 @@ const AdminPlaceOrder = () => {
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                  <PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-[280px] p-0" align="start">
                     <div className="border-b px-3 py-2">
                       <div className="relative">
                         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -343,7 +343,7 @@ const AdminPlaceOrder = () => {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="border-border/80 shadow-sm">
               <CardHeader className="space-y-4">
                 <CardTitle>Select Products</CardTitle>
                 <div className="relative">
@@ -361,18 +361,18 @@ const AdminPlaceOrder = () => {
                   const item = cart.find((cartItem) => cartItem.productId === product.id);
 
                   return (
-                    <div key={product.id} className="flex gap-3 rounded-lg border p-3">
+                    <div key={product.id} className="flex flex-col gap-3 rounded-xl border p-3 sm:flex-row">
                       <ProductImage
                         src={product.imageUrl}
                         alt={product.name}
-                        className="h-16 w-16 rounded"
+                        className="h-32 w-full rounded-lg sm:h-16 sm:w-16"
                         imageClassName="h-full w-full rounded object-cover"
                       />
                       <div className="flex-1">
-                        <p className="text-sm font-medium">{product.name}</p>
+                        <p className="line-clamp-2 text-sm font-medium">{product.name}</p>
                         <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{product.description}</p>
                         {item ? (
-                          <div className="mt-2 flex items-center gap-2">
+                          <div className="mt-3 flex items-center gap-2">
                             <Button size="icon" variant="outline" onClick={() => updateQuantity(product.id, item.quantity - 1)}>
                               <Minus className="h-3 w-3" />
                             </Button>
@@ -393,7 +393,7 @@ const AdminPlaceOrder = () => {
                             </Button>
                           </div>
                         ) : (
-                          <Button size="sm" variant="outline" className="mt-2" onClick={() => addToCart(product.id)}>
+                          <Button size="sm" variant="outline" className="mt-3 w-full sm:w-auto" onClick={() => addToCart(product.id)}>
                             <Plus className="h-3 w-3" />
                             Add
                           </Button>
@@ -407,7 +407,7 @@ const AdminPlaceOrder = () => {
           </div>
 
           <div>
-            <Card className="lg:sticky lg:top-6">
+            <Card className="border-border/80 shadow-sm lg:sticky lg:top-6">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <ShoppingCart className="h-5 w-5" />
@@ -415,6 +415,13 @@ const AdminPlaceOrder = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
+                {selectedCustomerLabel && (
+                  <div className="rounded-lg bg-muted/50 p-3">
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Customer</p>
+                    <p className="mt-1 text-sm font-medium">{selectedCustomerLabel}</p>
+                  </div>
+                )}
+
                 {cart.map((item) => {
                   const product = products.find((entry) => entry.id === item.productId);
                   return (
@@ -425,7 +432,7 @@ const AdminPlaceOrder = () => {
                         className="h-12 w-12 rounded"
                         imageClassName="h-full w-full rounded object-cover"
                       />
-                      <div className="flex-1">
+                      <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium">{product?.name}</p>
                         <p className="text-xs">Qty: {item.quantity}</p>
                       </div>
@@ -435,6 +442,12 @@ const AdminPlaceOrder = () => {
                     </div>
                   );
                 })}
+
+                {cart.length === 0 && (
+                  <div className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
+                    Add products to build this order.
+                  </div>
+                )}
 
                 <div className="flex justify-between border-t pt-4 font-medium">
                   <span>Total Items</span>
@@ -463,34 +476,36 @@ const AdminPlaceOrder = () => {
       </div>
 
       <Dialog open={showAddCustomer} onOpenChange={setShowAddCustomer}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Add New Customer</DialogTitle>
           </DialogHeader>
 
-          <Input
-            placeholder="Customer Name"
-            value={newCustomer.name}
-            onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })}
-          />
-
-          <Input
-            placeholder="Phone Number"
-            value={newCustomer.phone}
-            onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value.replace(/\D/g, '') })}
-          />
-
-          {ADDRESS_REQUIRED && (
+          <div className="space-y-4">
             <Input
-              placeholder="Address"
-              value={newCustomer.addressText}
-              onChange={(e) => setNewCustomer({ ...newCustomer, addressText: e.target.value })}
+              placeholder="Customer Name"
+              value={newCustomer.name}
+              onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })}
             />
-          )}
 
-          <Button onClick={handleAddCustomer}>
-            Save
-          </Button>
+            <Input
+              placeholder="Phone Number"
+              value={newCustomer.phone}
+              onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value.replace(/\D/g, '') })}
+            />
+
+            {ADDRESS_REQUIRED && (
+              <Input
+                placeholder="Address"
+                value={newCustomer.addressText}
+                onChange={(e) => setNewCustomer({ ...newCustomer, addressText: e.target.value })}
+              />
+            )}
+
+            <Button className="w-full" onClick={handleAddCustomer}>
+              Save
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </DashboardLayout>

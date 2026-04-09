@@ -165,7 +165,7 @@ const AdminProducts = () => {
 
   return (
     <DashboardLayout>
-      <div className="p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
         <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="mb-2 text-2xl font-bold text-foreground sm:text-3xl">Products</h1>
@@ -187,7 +187,7 @@ const AdminProducts = () => {
                 Add Product
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-md">
+            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
               <DialogHeader>
                 <DialogTitle>{editingProduct ? 'Edit Product' : 'Add Product'}</DialogTitle>
                 <DialogDescription>
@@ -279,7 +279,7 @@ const AdminProducts = () => {
           </Dialog>
         </div>
 
-        <div className="relative mb-6 max-w-md">
+        <div className="relative mb-6 w-full max-w-md">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search products..."
@@ -294,8 +294,8 @@ const AdminProducts = () => {
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 lg:gap-6">
             {filteredProducts.map((product) => (
-              <Card key={product.id} className={!product.isActive ? 'opacity-60' : ''}>
-                <div className="aspect-square relative">
+              <Card key={product.id} className={`overflow-hidden border-border/80 shadow-sm ${!product.isActive ? 'opacity-70' : ''}`}>
+                <div className="relative aspect-[4/3] overflow-hidden bg-muted sm:aspect-square">
                   <ProductImage
                     src={product.imageUrl}
                     alt={product.name}
@@ -310,12 +310,14 @@ const AdminProducts = () => {
                   </Badge>
                 </div>
                 <CardContent className="p-4 sm:p-5">
-                  <h3 className="truncate font-semibold text-foreground">{product.name}</h3>
-                  <p className="mb-4 mt-1 line-clamp-2 text-sm text-muted-foreground">
+                  <h3 className="line-clamp-2 min-h-[3rem] text-base font-semibold leading-6 text-foreground">
+                    {product.name}
+                  </h3>
+                  <p className="mb-4 mt-2 min-h-[2.5rem] line-clamp-2 text-sm text-muted-foreground">
                     {product.description}
                   </p>
                   <div className="space-y-2">
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <Button
                         variant="outline"
                         size="sm"

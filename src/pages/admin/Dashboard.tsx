@@ -5,6 +5,7 @@ import { orderService } from '@/services/orderService';
 import { customerService } from '@/services/customerService';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Package, ClipboardList, Users, TrendingUp } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 
 const AdminDashboard = () => {
   const [products, setProducts] = useState<any[]>([]);
@@ -41,28 +42,28 @@ const AdminDashboard = () => {
       value: products.length,
       icon: <Package className="h-5 w-5" />,
       description: `${activeProducts.length} active`,
-      color: 'text-blue-600 bg-blue-100',
+      color: 'text-blue-900 bg-blue-100',
     },
     {
       title: 'Total Orders',
       value: orders.length,
       icon: <ClipboardList className="h-5 w-5" />,
       description: `${pendingOrders.length} pending`,
-      color: 'text-purple-600 bg-purple-100',
+      color: 'text-purple-900 bg-purple-100',
     },
     {
       title: 'Customers',
       value: customers.length,
       icon: <Users className="h-5 w-5" />,
       description: 'Registered customers',
-      color: 'text-green-600 bg-green-100',
+      color: 'text-green-900 bg-green-100',
     },
     {
       title: 'Delivered',
       value: deliveredOrders.length,
       icon: <TrendingUp className="h-5 w-5" />,
       description: 'Completed orders',
-      color: 'text-orange-600 bg-orange-100',
+      color: 'text-orange-900 bg-orange-100',
     },
   ];
 
@@ -70,7 +71,7 @@ const AdminDashboard = () => {
 
   return (
     <DashboardLayout>
-      <div className="p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
         <div className="mb-6 sm:mb-8">
           <h1 className="text-2xl font-bold text-foreground sm:text-3xl mb-2">Dashboard</h1>
           <p className="text-muted-foreground">Overview of your business</p>
@@ -102,7 +103,7 @@ const AdminDashboard = () => {
             <CardTitle>Recent Orders</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="overflow-x-auto">
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-border">
@@ -122,7 +123,7 @@ const AdminDashboard = () => {
                     <tr key={order.id} className="border-b border-border last:border-0">
                       <td className="py-3 px-4 text-sm font-medium">#{order.id}</td>
                       <td className="py-3 px-4">
-                        <span className="text-xs px-2 py-1 rounded-full bg-accent/10 text-accent capitalize">
+                        <span className="rounded-full bg-accent/15 px-2 py-1 text-xs font-medium text-accent capitalize">
                           {order.status.replace('_', ' ')}
                         </span>
                       </td>
@@ -140,6 +141,28 @@ const AdminDashboard = () => {
                   )}
                 </tbody>
               </table>
+            </div>
+            <div className="space-y-3 md:hidden">
+              {recentOrders.map(order => (
+                <div key={order.id} className="rounded-xl border border-border p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">Order #{order.id}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {new Date(order.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <Badge variant="outline" className="capitalize">
+                      {order.status.replace('_', ' ')}
+                    </Badge>
+                  </div>
+                </div>
+              ))}
+              {recentOrders.length === 0 && (
+                <div className="rounded-xl border border-dashed border-border py-6 text-center text-sm text-muted-foreground">
+                  No orders yet
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>

@@ -1,95 +1,54 @@
-# Welcome to your Lovable project
+# Orderly Hub
 
-## Project info
+Orderly Hub is a responsive ordering dashboard for teams that need a simple way to manage products, customers, and order progress across admin, employee, and customer roles.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## Tech stack
 
-## How can I edit this code?
+- Vite
+- React
+- TypeScript
+- Tailwind CSS
+- shadcn/ui
+- Supabase
 
-There are several ways of editing your application.
-
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+## Local development
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+npm install
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+The app runs on port `8080` in development.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Environment variables
 
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Deploy Elsewhere
-
-This app is a Vite SPA with Supabase. For the fastest client testing deployment:
-
-1. Set the environment variables from `.env.example`
-2. Deploy to Vercel or Netlify
-3. Keep SPA routing enabled with the included `vercel.json` or `netlify.toml`
-
-Required environment variables:
+Required values:
 
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_ANON_KEY`
 - `VITE_AUTH_MODE`
 - `VITE_REQUIRE_ADDRESS`
 
-Optional Docker build:
+## Production build
+
+```sh
+npm run build
+npm run preview
+```
+
+## Deployment
+
+This project is configured as a Vite SPA and can be deployed to platforms like Vercel, Netlify, or Docker.
+
+Included deployment helpers:
+
+- `vercel.json`
+- `netlify.toml`
+- `Dockerfile`
+
+Optional Docker commands:
 
 ```sh
 docker build -t orderly-hub .
 docker run -p 8080:80 orderly-hub
 ```
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can !!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)

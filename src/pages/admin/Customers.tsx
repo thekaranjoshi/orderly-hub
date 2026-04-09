@@ -193,7 +193,7 @@ const AdminCustomers = () => {
 
   return (
     <DashboardLayout>
-      <div className="p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
         <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="mb-2 text-2xl font-bold text-foreground sm:text-3xl">Customers</h1>
@@ -206,7 +206,7 @@ const AdminCustomers = () => {
                 Add Customer
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-md">
+            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
               <DialogHeader>
                 <DialogTitle>Add Customer</DialogTitle>
               </DialogHeader>
@@ -261,7 +261,7 @@ const AdminCustomers = () => {
         </div>
 
         <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
             <DialogHeader>
               <DialogTitle>Edit Customer</DialogTitle>
             </DialogHeader>
@@ -310,7 +310,7 @@ const AdminCustomers = () => {
           </DialogContent>
         </Dialog>
 
-        <div className="relative mb-6 max-w-md">
+        <div className="relative mb-6 w-full max-w-md">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search customers..."
@@ -326,7 +326,7 @@ const AdminCustomers = () => {
             const orderCount = getCustomerOrderCount(customer.id);
 
             return (
-              <Card key={customer.id}>
+              <Card key={customer.id} className="border-border/80 shadow-sm">
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-start gap-3">
@@ -341,7 +341,7 @@ const AdminCustomers = () => {
                         </Badge>
                       </div>
                     </div>
-                    <Button variant="outline" size="icon" onClick={() => openEditDialog(customer)}>
+                    <Button variant="outline" size="icon" className="shrink-0" onClick={() => openEditDialog(customer)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
                   </div>
@@ -364,7 +364,7 @@ const AdminCustomers = () => {
                           <div key={address.id} className="rounded bg-muted/50 p-2 text-xs text-muted-foreground">
                             <span className="font-medium">{address.label}:</span> {address.addressText}
                             {address.isDefault && (
-                              <Badge variant="outline" className="ml-2 text-[10px]">Default</Badge>
+                              <Badge variant="outline" className="ml-2 mt-2 inline-flex text-[10px] sm:mt-0">Default</Badge>
                             )}
                           </div>
                         ))}

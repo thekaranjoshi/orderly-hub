@@ -17,11 +17,11 @@ import { orderMessageService } from '@/services/orderMessageService';
 import { toast } from 'sonner';
 
 const statusColors: Record<OrderStatus, string> = {
-  ordered: 'bg-blue-100 text-blue-700 border-blue-200',
-  packed: 'bg-purple-100 text-purple-700 border-purple-200',
-  dispatched: 'bg-orange-100 text-orange-700 border-orange-200',
-  in_transit: 'bg-yellow-100 text-yellow-700 border-yellow-200',
-  delivered: 'bg-green-100 text-green-700 border-green-200',
+  ordered: 'bg-blue-100 text-blue-900 border-blue-200',
+  packed: 'bg-purple-100 text-purple-900 border-purple-200',
+  dispatched: 'bg-orange-100 text-orange-900 border-orange-200',
+  in_transit: 'bg-yellow-100 text-yellow-900 border-yellow-300',
+  delivered: 'bg-green-100 text-green-900 border-green-200',
 };
 
 const statusLabels: Record<OrderStatus, string> = {
@@ -243,8 +243,8 @@ const CustomerOrders = () => {
                   <CollapsibleContent>
                     <CardContent className="pt-0">
                       {/* Status Timeline */}
-                      <div className="mb-6 overflow-x-auto pb-2">
-                        <div className="flex min-w-max items-center justify-between gap-2 px-1">
+                      <div className="mb-6 overflow-x-auto py-2">
+                        <div className="flex min-w-max items-center justify-between gap-2 px-2">
                         {(['ordered', 'packed', 'dispatched', 'in_transit', 'delivered'] as OrderStatus[]).map((status, index, arr) => {
                           const statusIndex = arr.indexOf(order.status);
                           const isCompleted = index <= statusIndex;
@@ -253,20 +253,20 @@ const CustomerOrders = () => {
                           return (
                             <div key={status} className="flex items-center">
                               <div className="flex flex-col items-center">
-                                <div className={`h-8 w-8 rounded-full flex items-center justify-center text-xs font-medium ${
+                                <div className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium ${
                                   isCompleted 
                                     ? 'bg-success text-success-foreground' 
-                                    : 'bg-muted text-muted-foreground'
-                                } ${isCurrent ? 'ring-2 ring-success ring-offset-2' : ''}`}>
+                                    : 'bg-secondary text-secondary-foreground'
+                                } ${isCurrent ? 'ring-2 ring-success ring-offset-2 ring-offset-background' : ''}`}>
                                   {index + 1}
                                 </div>
-                                <span className={`text-xs mt-1 ${isCompleted ? 'text-foreground' : 'text-muted-foreground'}`}>
+                                <span className={`text-xs mt-1 ${isCompleted ? 'text-foreground' : 'text-secondary-foreground'}`}>
                                   {statusLabels[status]}
                                 </span>
                               </div>
                               {index < arr.length - 1 && (
                                 <div className={`h-0.5 w-8 mx-1 ${
-                                  index < statusIndex ? 'bg-success' : 'bg-muted'
+                                  index < statusIndex ? 'bg-success' : 'bg-secondary'
                                 }`} />
                               )}
                             </div>
@@ -282,7 +282,7 @@ const CustomerOrders = () => {
                             <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
                             <div>
                               <span className="font-medium">{address.label}: </span>
-                              <span className="text-muted-foreground">{address.addressText}</span>
+                              <span className="text-foreground/85">{address.addressText}</span>
                             </div>
                           </div>
                         </div>
@@ -340,7 +340,7 @@ const CustomerOrders = () => {
                                   <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${
                                     isCustomer
                                       ? 'bg-primary text-primary-foreground'
-                                      : 'bg-muted text-foreground'
+                                      : 'border border-border/70 bg-card text-foreground shadow-sm'
                                   }`}>
                                     <p className="text-xs font-medium opacity-80">
                                       {isCustomer ? 'You' : 'Admin'}

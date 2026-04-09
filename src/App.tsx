@@ -1,11 +1,12 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { CartProvider } from "@/contexts/CartContext";
+import { APP_DESCRIPTION, APP_NAME } from "@/lib/appConfig";
 
 const Landing = lazy(() => import("./pages/Landing"));
 const Login = lazy(() => import("./pages/auth/Login"));
@@ -23,7 +24,15 @@ const AdminPlaceOrder = lazy(() => import("./pages/admin/PlaceOrder"));
 const EmployeeOrders = lazy(() => import("./pages/employee/Orders"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      retry: 1,
+      staleTime: 60_000,
+    },
+  },
+});
 
 const RouteLoader = () => (
   <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -33,6 +42,39 @@ const RouteLoader = () => (
     </div>
   </div>
 );
+
+const MetaManager = () => {
+  const location = useLocation();
+  const { user } = useAuth();
+
+  useEffect(() => {
+    const titles: Record<string, string> = {
+      "/": APP_NAME,
+      "/login": `Login | ${APP_NAME}`,
+      "/signup": `Sign Up | ${APP_NAME}`,
+      "/products": `Products | ${APP_NAME}`,
+      "/cart": `Cart | ${APP_NAME}`,
+      "/checkout": `Checkout | ${APP_NAME}`,
+      "/orders": user?.role === "customer" ? `My Orders | ${APP_NAME}` : `Orders | ${APP_NAME}`,
+      "/profile": `Profile | ${APP_NAME}`,
+      "/admin": `Admin Dashboard | ${APP_NAME}`,
+      "/admin/products": `Admin Products | ${APP_NAME}`,
+      "/admin/orders": `Admin Orders | ${APP_NAME}`,
+      "/admin/customers": `Admin Customers | ${APP_NAME}`,
+      "/admin/place-order": `Place Order | ${APP_NAME}`,
+      "/employee": `Employee Orders | ${APP_NAME}`,
+    };
+
+    document.title = titles[location.pathname] ?? `Page Not Found | ${APP_NAME}`;
+
+    const descriptionMeta = document.querySelector('meta[name="description"]');
+    if (descriptionMeta) {
+      descriptionMeta.setAttribute("content", APP_DESCRIPTION);
+    }
+  }, [location.pathname, user?.role]);
+
+  return null;
+};
 
 // Protected Route wrapper
 const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode; allowedRoles?: string[] }) => {
@@ -164,6 +206,7 @@ const App = () => (
           <Toaster />
           <Sonner />
           <BrowserRouter>
+            <MetaManager />
             <AppRoutes />
           </BrowserRouter>
         </TooltipProvider>

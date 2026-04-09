@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { USER_STORAGE_KEY } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -50,7 +51,7 @@ const Login = () => {
     }
     
     toast.success('Welcome back!');
-    const stored = localStorage.getItem('orderflow_user');
+    const stored = localStorage.getItem(USER_STORAGE_KEY);
     if (stored) {
       const user = JSON.parse(stored);
       switch (user.role) {
@@ -70,9 +71,9 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-hero flex flex-col">
+    <div className="flex min-h-screen flex-col bg-gradient-hero">
       <header className="container py-4">
-        <Link to="/" className="inline-flex items-center gap-2 text-primary-foreground/80 hover:text-primary-foreground transition-colors">
+        <Link to="/" className="inline-flex items-center gap-2 text-primary-foreground transition-colors hover:text-white">
           <ArrowLeft className="h-4 w-4" />
           Back to home
         </Link>
@@ -113,9 +114,9 @@ const Login = () => {
                 </Button>
                 <p className="text-center text-sm text-muted-foreground">
                   Don't have an account?{' '}
-                  <Link to="/signup" className="text-accent hover:underline font-medium">
-                    Sign up
-                  </Link>
+                    <Link to="/signup" className="font-medium text-primary hover:underline">
+                      Sign up
+                    </Link>
                 </p>
               </form>
             ) : (

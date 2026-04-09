@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCart } from '@/contexts/CartContext';
 import { Package, ShoppingCart, User, LogOut, LayoutDashboard, Menu, ClipboardList, Box } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { APP_NAME } from '@/lib/appConfig';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,10 +45,10 @@ export const Header = () => {
   const isCustomerRouteActive = (href: string) => location.pathname === href;
 
   const customerNavButtonClass = (href: string) => cn(
-    'relative h-10 rounded-full px-4 text-sm font-medium transition-all duration-200',
-    'hover:-translate-y-0.5 hover:bg-primary/8 hover:text-primary',
+    'relative h-10 rounded-xl px-4 text-sm font-medium transition-all duration-200',
+    'hover:-translate-y-0.5 hover:bg-primary/10 hover:text-foreground',
     isCustomerRouteActive(href)
-      ? 'bg-primary text-primary-foreground shadow-[0_10px_24px_-14px_hsl(var(--primary))] hover:bg-primary/90 hover:text-primary-foreground'
+      ? 'border border-primary/20 bg-primary text-primary-foreground shadow-[0_10px_24px_-14px_hsl(var(--primary))] hover:bg-primary/90 hover:text-primary-foreground'
       : 'text-muted-foreground'
   );
 
@@ -55,24 +56,24 @@ export const Header = () => {
     'w-full justify-start rounded-xl px-4 py-3 text-sm transition-all duration-200',
     isCustomerRouteActive(href)
       ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
-      : 'text-foreground hover:bg-muted hover:text-primary'
+      : 'text-foreground hover:bg-muted hover:text-foreground'
   );
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/70 bg-background/88 backdrop-blur-xl supports-[backdrop-filter]:bg-background/72">
       <div className="container flex h-16 items-center justify-between gap-3">
         <Link to={getDashboardLink()} className="flex items-center gap-3 font-semibold text-lg text-foreground transition-colors hover:text-primary">
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-accent shadow-[0_16px_30px_-18px_hsl(var(--accent))]">
-            <Package className="h-5 w-5 text-accent-foreground" />
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-primary shadow-[0_16px_30px_-18px_hsl(var(--primary))]">
+            <Package className="h-5 w-5 text-primary-foreground" />
           </span>
-          <span>OrderFlow</span>
+          <span>{APP_NAME}</span>
         </Link>
 
         <nav className="hidden items-center gap-2 sm:flex md:gap-4">
           {isAuthenticated && user ? (
             <>
               {user.role === 'customer' && (
-                <div className="flex items-center gap-2 rounded-full border border-border/80 bg-card/90 p-1 shadow-sm">
+                <div className="flex items-center gap-2 rounded-2xl border border-border/80 bg-card/90 p-1 shadow-sm">
                   <Link to="/products">
                     <Button variant="ghost" size="sm" className={customerNavButtonClass('/products')}>
                       <Box className="h-4 w-4" />
@@ -95,15 +96,15 @@ export const Header = () => {
                       variant="ghost"
                       size="icon"
                       className={cn(
-                        'rounded-full border border-transparent transition-all duration-200 hover:-translate-y-0.5',
+                        'rounded-xl border border-transparent transition-all duration-200 hover:-translate-y-0.5',
                         location.pathname === '/cart'
-                          ? 'border-accent/20 bg-accent text-accent-foreground shadow-[0_12px_24px_-18px_hsl(var(--accent))] hover:bg-accent/90'
-                          : 'hover:border-accent/20 hover:bg-accent/10 hover:text-accent'
+                          ? 'border-primary/20 bg-primary text-primary-foreground shadow-[0_12px_24px_-18px_hsl(var(--primary))] hover:bg-primary/90'
+                          : 'hover:border-primary/25 hover:bg-primary/10 hover:text-foreground'
                       )}
                     >
                       <ShoppingCart className="h-5 w-5" />
                       {totalItems > 0 && (
-                        <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-accent text-accent-foreground text-xs flex items-center justify-center font-medium">
+                        <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground">
                           {totalItems}
                         </span>
                       )}
@@ -114,7 +115,7 @@ export const Header = () => {
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="gap-2 rounded-full border-border/80 bg-card/90 shadow-sm hover:bg-muted/70">
+                  <Button variant="outline" size="sm" className="gap-2 border-border/90 bg-card text-foreground shadow-sm hover:border-primary/35 hover:bg-primary/10 hover:text-foreground">
                     <User className="h-4 w-4" />
                     {user.name}
                   </Button>
@@ -158,15 +159,15 @@ export const Header = () => {
                 variant="ghost"
                 size="icon"
                 className={cn(
-                  'rounded-full border border-transparent transition-all duration-200',
+                  'rounded-xl border border-transparent transition-all duration-200',
                   location.pathname === '/cart'
-                    ? 'border-accent/20 bg-accent text-accent-foreground hover:bg-accent/90'
-                    : 'hover:border-accent/20 hover:bg-accent/10 hover:text-accent'
+                          ? 'border-primary/20 bg-primary text-primary-foreground hover:bg-primary/90'
+                          : 'hover:border-primary/25 hover:bg-primary/10 hover:text-foreground'
                 )}
               >
                 <ShoppingCart className="h-5 w-5" />
                 {totalItems > 0 && (
-                  <span className="absolute -top-1 -right-1 h-5 min-w-5 rounded-full bg-accent px-1 text-accent-foreground text-xs flex items-center justify-center font-medium">
+                  <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-medium text-primary-foreground">
                     {totalItems}
                   </span>
                 )}
@@ -176,13 +177,13 @@ export const Header = () => {
 
           <Sheet>
             <SheetTrigger asChild>
-              <Button variant="outline" size="icon">
+              <Button variant="outline" size="icon" className="rounded-xl">
                 <Menu className="h-5 w-5" />
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-[85vw] max-w-sm px-5">
               <SheetHeader>
-                <SheetTitle>{isAuthenticated && user ? user.name : 'OrderFlow'}</SheetTitle>
+                <SheetTitle>{isAuthenticated && user ? user.name : APP_NAME}</SheetTitle>
                 <SheetDescription>
                   {isAuthenticated && user ? `${user.role} account` : 'Navigation'}
                 </SheetDescription>
@@ -215,13 +216,13 @@ export const Header = () => {
                     )}
                     {user.role !== 'customer' && (
                       <Link to={getDashboardLink()} className="block">
-                        <Button variant="ghost" className="w-full justify-start">
+                        <Button variant="ghost" className="w-full justify-start rounded-xl">
                           <LayoutDashboard className="mr-2 h-4 w-4" />
                           Dashboard
                         </Button>
                       </Link>
                     )}
-                    <Button variant="outline" className="w-full justify-start text-destructive hover:text-destructive" onClick={handleLogout}>
+                    <Button variant="outline" className="w-full justify-start border-destructive/25 text-destructive hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive" onClick={handleLogout}>
                       <LogOut className="mr-2 h-4 w-4" />
                       Logout
                     </Button>
