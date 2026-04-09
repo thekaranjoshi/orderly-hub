@@ -1,4 +1,4 @@
-# Orderly Hub
+# Orderly Hub 
 
 Orderly Hub is a responsive ordering dashboard for teams that need a simple way to manage products, customers, and order progress across admin, employee, and customer roles.
 
