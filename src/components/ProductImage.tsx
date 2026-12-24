@@ -6,6 +6,7 @@ interface ProductImageProps {
   alt: string;
   className?: string;
   imageClassName?: string;
+  loading?: 'eager' | 'lazy';
 }
 
 export const ProductImage = ({
@@ -13,6 +14,7 @@ export const ProductImage = ({
   alt,
   className = '',
   imageClassName = '',
+  loading = 'lazy',
 }: ProductImageProps) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -34,7 +36,7 @@ export const ProductImage = ({
         <img
           src={src}
           alt={alt}
-          loading="lazy"
+          loading={loading}
           decoding="async"
           onLoad={() => setIsLoaded(true)}
           onError={() => {

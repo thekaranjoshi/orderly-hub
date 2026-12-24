@@ -1,7 +1,14 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Package, ShoppingCart, Users, ClipboardList, ArrowRight, CheckCircle } from 'lucide-react';
-import { APP_NAME } from '@/lib/appConfig';
+import {
+  APP_NAME,
+  DEVELOPER_EMAIL,
+  DEVELOPER_NAME,
+  DEVELOPER_PHONE_DISPLAY,
+  DEVELOPER_PORTFOLIO_URL,
+  DEVELOPER_WHATSAPP_URL,
+} from '@/lib/appConfig';
 
 const Landing = () => {
   const features = [
@@ -84,6 +91,7 @@ const Landing = () => {
             </div>
             <p className="mt-6 text-sm text-foreground/55">
               Demo credentials: Phone 1000000001 (Admin), 1000000002 (Employee), 1000000003 (Customer) • OTP: 111111
+              <span className="mt-1 block">Sample data only. It resets every night.</span>
             </p>
           </div>
         </div>
@@ -193,8 +201,14 @@ const Landing = () => {
 
       {/* Footer */}
       <footer className="py-8 bg-card border-t border-border">
-        <div className="container text-center text-sm text-muted-foreground">
-          <p>© 2026 {APP_NAME}. Designed for streamlined internal operations.</p>
+        <div className="container space-y-2 text-center text-sm text-muted-foreground">
+          <p>Copyright 2026 {APP_NAME}. Designed for streamlined internal operations.</p>
+          <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <span>Built by {DEVELOPER_NAME}</span>
+            <a className="hover:text-primary" href={DEVELOPER_PORTFOLIO_URL} target="_blank" rel="noreferrer">Portfolio</a>
+            <a className="hover:text-primary" href={`mailto:${DEVELOPER_EMAIL}`}>{DEVELOPER_EMAIL}</a>
+            <a className="hover:text-primary" href={DEVELOPER_WHATSAPP_URL} target="_blank" rel="noreferrer">{DEVELOPER_PHONE_DISPLAY}</a>
+          </p>
         </div>
       </footer>
     </div>

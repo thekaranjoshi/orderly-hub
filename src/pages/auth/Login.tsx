@@ -1,23 +1,45 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { USER_STORAGE_KEY } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Package, ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Package } from 'lucide-react';
 import { toast } from 'sonner';
 import { authService } from '@/services/authService';
+import { DEMO_ACCOUNTS, DEMO_OTP } from '@/lib/appConfig';
 
 const Login = () => {
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
-  const { login, isLoading } = useAuth();
+  const { login, isSubmitting } = useAuth();
   const navigate = useNavigate();
 
-  const handlePhoneSubmit = async (e: React.FormEvent) => {
+  const redirectAfterLogin = (role?: string) => {
+    navigate(role === 'admin' ? '/admin' : role === 'employee' ? '/employee' : '/products');
+  };
+
+  const completeLogin = async (nextOtp?: string, nextPhone = phone) => {
+    const result = await login(nextPhone, nextOtp);
+
+    if (result.needsSignup) {
+      toast.info('Phone not registered. Please complete your details.');
+      navigate('/signup', { state: { phone: nextPhone } });
+      return;
+    }
+
+    if (!result.success) {
+      toast.error(result.error || 'Login failed');
+      return;
+    }
+
+    toast.success('Welcome back!');
+    redirectAfterLogin(result.role);
+  };
+
+  const handlePhoneSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
     if (phone.length < 10) {
@@ -25,49 +47,28 @@ const Login = () => {
       return;
     }
 
+    void continueWithPhone(phone);
+  };
+
+  const continueWithPhone = async (nextPhone: string) => {
     try {
-      await authService.sendOtp(phone); // 👈 ADD THIS
+      if (!authService.isOtpRequired()) {
+        await completeLogin(undefined, nextPhone);
+        return;
+      }
+
+      await authService.sendOtp(nextPhone);
       setStep('otp');
       toast.success('OTP sent to your phone');
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to send OTP';
+      const message = err instanceof Error ? err.message : 'Failed to continue';
       toast.error(message);
     }
   };
 
   const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const result = await login(phone, otp);
-    
-    if (result.needsSignup) {
-      toast.info('Phone not registered. Please sign up.');
-      navigate('/signup', { state: { phone } });
-      return;
-    }
-    
-    if (!result.success) {
-      toast.error(result.error || 'Login failed');
-      return;
-    }
-    
-    toast.success('Welcome back!');
-    const stored = localStorage.getItem(USER_STORAGE_KEY);
-    if (stored) {
-      const user = JSON.parse(stored);
-      switch (user.role) {
-        case 'admin':
-          navigate('/admin');
-          break;
-        case 'employee':
-          navigate('/employee');
-          break;
-        default:
-          navigate('/products');
-      }
-      return;
-    }
-
-    navigate('/products');
+    await completeLogin(otp);
   };
 
   return (
@@ -89,8 +90,8 @@ const Login = () => {
             </div>
             <CardTitle className="text-2xl">Welcome Back</CardTitle>
             <CardDescription>
-              {step === 'phone' 
-                ? 'Enter your phone number to continue' 
+              {step === 'phone'
+                ? 'Enter your phone number to continue'
                 : 'Enter the OTP sent to your phone'}
             </CardDescription>
           </CardHeader>
@@ -109,15 +110,37 @@ const Login = () => {
                     required
                   />
                 </div>
-                <Button type="submit" className="w-full" size="lg">
+                <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
+                  {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
                   Continue
                 </Button>
                 <p className="text-center text-sm text-muted-foreground">
-                  Don't have an account?{' '}
-                    <Link to="/signup" className="font-medium text-primary hover:underline">
-                      Sign up
-                    </Link>
+                  New customer? Enter your phone number and continue.
                 </p>
+                {authService.isDemoMode() && (
+                  <div className="space-y-2 border-t border-border pt-4">
+                    <p className="text-center text-xs text-muted-foreground">
+                      Try a demo account{authService.isOtpRequired() ? ` (OTP ${DEMO_OTP})` : ''}
+                    </p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {DEMO_ACCOUNTS.map((account) => (
+                        <Button
+                          key={account.phone}
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={isSubmitting}
+                          onClick={() => {
+                            setPhone(account.phone);
+                            void continueWithPhone(account.phone);
+                          }}
+                        >
+                          {account.role}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </form>
             ) : (
               <form onSubmit={handleOtpSubmit} className="space-y-4">
@@ -126,21 +149,21 @@ const Login = () => {
                   <Input
                     id="otp"
                     type="text"
-                    placeholder="Enter 4-digit OTP"
+                    placeholder="Enter OTP"
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                     maxLength={6}
                     className="text-center text-2xl tracking-widest"
                     required
                   />
-                  {authService.isDemoMode() && (
+                  {authService.isDemoMode() && authService.isOtpRequired() && (
                     <p className="text-xs text-muted-foreground text-center">
                       Demo OTP: 111111
                     </p>
                   )}
                 </div>
-                <Button type="submit" className="w-full" size="lg" disabled={isLoading}>
-                  {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
+                  {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
                   Verify & Login
                 </Button>
                 <Button

@@ -1,54 +1,55 @@
-# Orderly Hub 
+# Orderly Hub
 
-Orderly Hub is a responsive ordering dashboard for teams that need a simple way to manage products, customers, and order progress across admin, employee, and customer roles.
+A responsive ordering app for a small business and its regular customers. It replaces phone calls and paper registers with one place for the catalogue, orders and follow-up.
 
-## Tech stack
+**Live demo:** https://orderly-hub-rho.vercel.app/
 
-- Vite
-- React
-- TypeScript
-- Tailwind CSS
-- shadcn/ui
-- Supabase
+| Demo role | Phone | OTP |
+|---|---|---|
+| Admin | 1000000001 | 111111 |
+| Employee | 1000000002 | 111111 |
+| Customer | 1000000003 | 111111 |
 
-## Local development
+The demo holds sample data only and resets every night.
+
+## Features
+
+- **Customer:** product catalogue with photo galleries, cart, checkout with saved addresses and order notes, order history, changes or cancellation before dispatch, chat on each order
+- **Employee:** all orders, open and completed views, status updates and internal comments
+- **Admin:** dashboard, products with up to five photos, customers, orders placed on a customer's behalf, replies to order chat
+- Order tracking: Ordered → Packed → Dispatched → In Transit → Delivered
+
+## Tech
+
+React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Supabase (Postgres, Auth, Storage), Vercel.
+
+## Sign-in and security
+
+Access rules live in the database ([supabase/setup.sql](supabase/setup.sql)) as row level security, so they hold even if someone calls the API directly: customers reach only their own orders and addresses, only the admin manages products and customers, and the public key alone reads nothing.
+
+The demo shows the OTP screen with a fixed code, so it needs no paid SMS service. Each phone number is backed by a Supabase user. Setting `VITE_AUTH_MODE=real` switches to Supabase SMS OTP, which needs an SMS provider.
+
+The project started from a Lovable template and was built with AI assistance; I reviewed and tested it.
+
+## Run it yourself
+
+1. Create a free Supabase project.
+2. In **Authentication → Sign In / Providers → Email**, turn **Confirm email** off.
+3. Run [supabase/setup.sql](supabase/setup.sql) in the **SQL Editor**. It recreates the app's tables, so do not run it on a database you want to keep.
+4. Copy `.env.example` to `.env.local` and add your project URL and anon key.
+5. Start the app:
 
 ```sh
 npm install
 npm run dev
 ```
 
-The app runs on port `8080` in development.
+It runs at http://localhost:8080.
 
-## Environment variables
+## Hosting on Vercel
 
-Required values:
+Add the two `VITE_SUPABASE_*` variables and a long random `CRON_SECRET`. A daily cron job ([api/keep-supabase-active.ts](api/keep-supabase-active.ts)) makes a small database request, which helps keep a free Supabase project from pausing.
 
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
-- `VITE_AUTH_MODE`
-- `VITE_REQUIRE_ADDRESS`
+## Author
 
-## Production build
-
-```sh
-npm run build
-npm run preview
-```
-
-## Deployment
-
-This project is configured as a Vite SPA and can be deployed to platforms like Vercel, Netlify, or Docker.
-
-Included deployment helpers:
-
-- `vercel.json`
-- `netlify.toml`
-- `Dockerfile`
-
-Optional Docker commands:
-
-```sh
-docker build -t orderly-hub .
-docker run -p 8080:80 orderly-hub
-```
+[Karan Joshi](https://thekaranjoshi.github.io/)

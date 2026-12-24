@@ -17,6 +17,7 @@ import { addressService } from '@/services/addressService';
 import { customerService } from '@/services/customerService';
 import { canTransitionOrderStatus } from '@/lib/orderStatus';
 import { ADDRESS_REQUIRED } from '@/lib/appConfig';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const statusColors: Record<OrderStatus, string> = {
   ordered: 'border-blue-200 bg-blue-100 text-blue-900',
@@ -43,6 +44,7 @@ const EmployeeOrders = () => {
   const [products, setProducts] = useState<Record<string, any>>({});
   const [customers, setCustomers] = useState<any[]>([]);
   const [search, setSearch] = useState('');
+  const [orderTab, setOrderTab] = useState('open');
   const [expandedOrders, setExpandedOrders] = useState<string[]>([]);
   const [draftComments, setDraftComments] = useState<Record<string, string>>({});
 
@@ -181,8 +183,14 @@ const EmployeeOrders = () => {
         </div>
 
         {/* Orders List */}
-        <div className="space-y-4">
-          {filteredOrders.map((order) => {
+        <Tabs value={orderTab} onValueChange={setOrderTab}>
+          <TabsList className="mb-4">
+            <TabsTrigger value="open">Open ({filteredOrders.filter((order) => order.status !== 'delivered').length})</TabsTrigger>
+            <TabsTrigger value="completed">Completed ({filteredOrders.filter((order) => order.status === 'delivered').length})</TabsTrigger>
+          </TabsList>
+          {(['open', 'completed'] as const).map((tab) => <TabsContent key={tab} value={tab} className="mt-0">
+          <div className="space-y-4">
+          {filteredOrders.filter((order) => tab === 'completed' ? order.status === 'delivered' : order.status !== 'delivered').map((order) => {
             const isExpanded = expandedOrders.includes(order.id);
             const items = getOrderItems(order.id);
             const customer = getCustomer(order.userId);
@@ -370,6 +378,13 @@ const EmployeeOrders = () => {
                       </div>
 
                       {/* Employee Comment */}
+                      {order.instructions && (
+                        <div className="rounded-xl border border-primary/20 bg-primary/5 p-3">
+                          <p className="mb-1 text-sm font-medium">Customer Instructions</p>
+                          <p className="text-sm text-muted-foreground whitespace-pre-wrap">{order.instructions}</p>
+                        </div>
+                      )}
+
                       <div className="space-y-3 rounded-xl border border-border p-3">
                         <div>
                           <p className="text-sm font-medium">Comment</p>
@@ -431,12 +446,14 @@ const EmployeeOrders = () => {
           })}
         </div>
 
-        {filteredOrders.length === 0 && (
+        {filteredOrders.filter((order) => tab === 'completed' ? order.status === 'delivered' : order.status !== 'delivered').length === 0 && (
           <div className="text-center py-12">
             <Package className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
             <p className="text-muted-foreground">No orders found</p>
           </div>
         )}
+        </TabsContent>)}
+        </Tabs>
       </div>
     </DashboardLayout>
   );

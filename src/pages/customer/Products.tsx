@@ -15,7 +15,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { ProductImage } from '@/components/ProductImage';
+import { ProductImageCarousel } from '@/components/ProductImageCarousel';
 import { ProductGridSkeleton } from '@/components/ProductGridSkeleton';
 import { useQuery } from '@tanstack/react-query';
 
@@ -104,11 +104,13 @@ const Products = () => {
                   className="group overflow-hidden transition-shadow hover:shadow-lg"
                 >
                   <div className="relative aspect-square overflow-hidden bg-muted">
-                    <ProductImage
-                      src={product.imageUrl}
+                    <ProductImageCarousel
+                      imageUrls={product.imageUrls}
+                      fallbackUrl={product.imageUrl}
                       alt={product.name}
+                      priority={filteredProducts.indexOf(product) < 4}
                       className="h-full w-full"
-                      imageClassName="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      imageClassName="transition-transform duration-300 group-hover:scale-105"
                     />
                     {quantity > 0 && (
                       <Badge className="absolute right-2 top-2 bg-accent text-accent-foreground">

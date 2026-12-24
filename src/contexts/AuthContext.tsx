@@ -2,12 +2,16 @@ import React, { createContext, useContext, useState, useCallback, ReactNode, use
 import { User } from '@/types';
 import { authService } from '@/services/authService';
 import { supabase } from '@/lib/supabase';
+import { DEMO_OTP } from '@/lib/appConfig';
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
+  /** True only while the saved session is being restored. */
   isLoading: boolean;
-  login: (phone: string, otp: string) => Promise<{ success: boolean; error?: string; needsSignup?: boolean }>;
+  /** True while a login or signup request is running. */
+  isSubmitting: boolean;
+  login: (phone: string, otp?: string) => Promise<{ success: boolean; role?: User['role']; error?: string; needsSignup?: boolean }>;
   signup: (data: SignupData) => Promise<{ success: boolean; error?: string }>;
   updateProfile: (data: { name: string }) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
@@ -28,18 +32,12 @@ interface ProfileRecord {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-export const USER_STORAGE_KEY = 'orderly_hub_user';
-const LEGACY_USER_STORAGE_KEY = 'orderflow_user';
 
-const fetchUserByPhone = async (phone: string): Promise<ProfileRecord | null> => {
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('phone', phone)
-    .single();
-
-  if (error) return null;
-  return data;
+/** Returns the profile of the signed-in user, linking it on the first sign-in. */
+const loadProfile = async (): Promise<ProfileRecord | null> => {
+  const { data, error } = await supabase.rpc('claim_profile');
+  if (error) throw new Error(error.message);
+  return (data as ProfileRecord[] | null)?.[0] ?? null;
 };
 
 const buildUser = (profile: ProfileRecord): User => ({
@@ -50,144 +48,121 @@ const buildUser = (profile: ProfileRecord): User => ({
   createdAt: profile.created_at,
 });
 
+const errorMessage = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-
-  const persistUser = useCallback((nextUser: User | null) => {
-    setUser(nextUser);
-
-    if (nextUser) {
-      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(nextUser));
-      return;
-    }
-
-    localStorage.removeItem(USER_STORAGE_KEY);
-  }, []);
-
-  const bootstrapDemoUser = useCallback(() => {
-    const stored = localStorage.getItem(USER_STORAGE_KEY) || localStorage.getItem(LEGACY_USER_STORAGE_KEY);
-
-    if (!stored) {
-      persistUser(null);
-      return;
-    }
-
-    try {
-      const parsedUser = JSON.parse(stored);
-      localStorage.removeItem(LEGACY_USER_STORAGE_KEY);
-      persistUser(parsedUser);
-    } catch {
-      persistUser(null);
-    }
-  }, [persistUser]);
-
-  const syncUserFromSession = useCallback(async () => {
-    const session = await authService.getSession();
-
-    if (!session?.user?.phone) {
-      persistUser(null);
-      return;
-    }
-
-    const normalizedPhone = session.user.phone.replace(/^\+91/, '');
-    const profile = await fetchUserByPhone(normalizedPhone);
-
-    if (!profile) {
-      persistUser(null);
-      return;
-    }
-
-    persistUser(buildUser(profile));
-  }, [persistUser]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
 
-    const initializeAuth = async () => {
+    const restoreSession = async () => {
       try {
-        if (authService.isDemoMode()) {
-          if (isMounted) {
-            bootstrapDemoUser();
-          }
-          return;
+        if (await authService.getSession()) {
+          const profile = await loadProfile();
+          if (!profile) await authService.signOut();
+          else if (isMounted) setUser(buildUser(profile));
         }
-
-        await syncUserFromSession();
+      } catch (err) {
+        // Typically a session left over from before the nightly reset.
+        console.error('Could not restore the session', err);
+        await authService.signOut().catch(() => undefined);
       } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
+        if (isMounted) setIsLoading(false);
       }
     };
 
-    void initializeAuth();
-
-    if (authService.isDemoMode()) {
-      return () => {
-        isMounted = false;
-      };
-    }
+    void restoreSession();
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
-      void syncUserFromSession();
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') setUser(null);
     });
 
     return () => {
       isMounted = false;
       subscription.unsubscribe();
     };
-  }, [bootstrapDemoUser, syncUserFromSession]);
+  }, []);
 
-  const login = useCallback(async (phone: string, otp: string) => {
-    setIsLoading(true);
+  const login = useCallback(async (phone: string, otp = '') => {
+    setIsSubmitting(true);
 
     try {
       await authService.verifyOtp(phone, otp);
-
-      const profile = await fetchUserByPhone(phone);
+      const profile = await loadProfile();
 
       if (!profile) {
-        setIsLoading(false);
         return { success: false, needsSignup: true };
       }
 
-      persistUser(buildUser(profile));
-
-      setIsLoading(false);
-      return { success: true };
-
+      setUser(buildUser(profile));
+      return { success: true, role: profile.role };
     } catch (err: unknown) {
-      setIsLoading(false);
-      const message = err instanceof Error ? err.message : 'Login failed';
-      return { success: false, error: message };
+      return { success: false, error: errorMessage(err, 'Login failed') };
+    } finally {
+      setIsSubmitting(false);
     }
-  }, [persistUser]);
+  }, []);
 
   const signup = useCallback(async (data: SignupData) => {
-    setIsLoading(true);
+    setIsSubmitting(true);
 
-    const { error, data: created } = await supabase
-      .from('profiles')
-      .insert({
-        name: data.name,
-        phone: data.phone,
-        role: 'customer',
-      })
-      .select()
-      .single();
+    try {
+      let session = await authService.getSession();
+      const signedInAsThisPhone = session?.user.email?.startsWith(`${data.phone}@`)
+        || session?.user.phone?.endsWith(data.phone);
 
-    if (error) {
-      setIsLoading(false);
-      return { success: false, error: error.message };
+      if (!signedInAsThisPhone) {
+        if (!authService.isDemoMode()) {
+          return { success: false, error: 'Please verify your phone number first' };
+        }
+        await authService.verifyOtp(data.phone, DEMO_OTP);
+        session = await authService.getSession();
+      }
+
+      if (await loadProfile()) {
+        await authService.signOut();
+        return { success: false, error: 'This number already has an account. Please log in.' };
+      }
+
+      const { data: created, error } = await supabase
+        .from('profiles')
+        .insert({
+          name: data.name,
+          phone: data.phone,
+          role: 'customer',
+          auth_user_id: session!.user.id,
+        })
+        .select()
+        .single();
+
+      if (error) return { success: false, error: error.message };
+
+      if (data.address?.trim()) {
+        const { error: addressError } = await supabase
+          .from('addresses')
+          .insert({
+            user_id: created.id,
+            label: 'Address',
+            address_text: data.address.trim(),
+            is_default: true,
+          });
+
+        if (addressError) return { success: false, error: addressError.message };
+      }
+
+      setUser(buildUser(created));
+      return { success: true };
+    } catch (err: unknown) {
+      return { success: false, error: errorMessage(err, 'Signup failed') };
+    } finally {
+      setIsSubmitting(false);
     }
-
-    persistUser(buildUser(created));
-    setIsLoading(false);
-    return { success: true };
-  }, [persistUser]);
+  }, []);
 
   const updateProfile = useCallback(async (data: { name: string }) => {
     if (!user) {
@@ -208,25 +183,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return { success: false, error: error.message };
     }
 
-    const updatedUser: User = {
-      ...user,
-      name: trimmedName,
-    };
-
-    persistUser(updatedUser);
+    setUser({ ...user, name: trimmedName });
     return { success: true };
-  }, [persistUser, user]);
+  }, [user]);
 
   const logout = useCallback(() => {
-    persistUser(null);
-
-    if (!authService.isDemoMode()) {
-      void authService.signOut();
-    }
-  }, [persistUser]);
+    setUser(null);
+    void authService.signOut();
+  }, []);
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, signup, updateProfile, logout }}>
+    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, isSubmitting, login, signup, updateProfile, logout }}>
       {children}
     </AuthContext.Provider>
   );

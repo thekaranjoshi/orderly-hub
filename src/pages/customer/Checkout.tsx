@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
-import { ADDRESS_REQUIRED } from '@/lib/appConfig';
+import { ADDRESS_REQUIRED, APP_NAME } from '@/lib/appConfig';
 import { Loader2, CheckCircle, MapPin, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -29,6 +29,7 @@ const Checkout = () => {
   );
   const [showNewAddress, setShowNewAddress] = useState(userAddresses.length === 0);
   const [newAddress, setNewAddress] = useState({ label: '', addressText: '' });
+  const [instructions, setInstructions] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -106,6 +107,7 @@ useEffect(() => {
     await orderService.create({
       userId: user.id,
       addressId,
+      instructions,
       items: items.map(i => ({
         productId: i.product.id,
         quantity: i.quantity,
@@ -247,6 +249,25 @@ useEffect(() => {
                     <span className="text-muted-foreground">Phone</span>
                     <span className="font-medium">{user?.phone}</span>
                   </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Order Instructions</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <Label htmlFor="instructions">Special notes for this order</Label>
+                  <Textarea
+                    id="instructions"
+                    placeholder="Example: pack separately, urgent delivery, custom size notes..."
+                    value={instructions}
+                    onChange={(e) => setInstructions(e.target.value)}
+                    rows={4}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    These notes are shared with the {APP_NAME} team.
+                  </p>
                 </CardContent>
               </Card>
             </div>

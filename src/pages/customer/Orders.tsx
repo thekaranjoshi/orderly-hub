@@ -5,9 +5,11 @@ import { OrderStatus } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Package, ChevronDown, MapPin, Calendar, MessageSquare, Send } from 'lucide-react';
+import { Package, ChevronDown, MapPin, Calendar, MessageSquare, Send, Minus, Plus, Save, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { orderService } from '@/services/orderService';
 import { addressService } from '@/services/addressService';
@@ -41,7 +43,11 @@ const CustomerOrders = () => {
   const [products, setProducts] = useState<Record<string, any>>({});
   const [messagesByOrder, setMessagesByOrder] = useState<Record<string, any[]>>({});
   const [draftMessages, setDraftMessages] = useState<Record<string, string>>({});
+  const [draftInstructions, setDraftInstructions] = useState<Record<string, string>>({});
+  const [addProductByOrder, setAddProductByOrder] = useState<Record<string, string>>({});
+  const [addQuantityByOrder, setAddQuantityByOrder] = useState<Record<string, number>>({});
   const [sendingOrderId, setSendingOrderId] = useState<string | null>(null);
+  const [actionOrderId, setActionOrderId] = useState<string | null>(null);
 
   useEffect(() => {
   if (!user) return;
@@ -51,6 +57,7 @@ const CustomerOrders = () => {
       // 1. Load user orders
       const ordersData = await orderService.listByUser(user.id);
       setOrders(ordersData);
+      setDraftInstructions(Object.fromEntries(ordersData.map((order) => [order.id, order.instructions || ''])));
 
       // 2. Load products once
       const productList = await productService.listAll();
@@ -82,6 +89,12 @@ const CustomerOrders = () => {
 
   loadOrders();
 }, [user]);
+
+  const refreshOrderItems = async (orderId: string) => {
+    setOrderItems((prev) => ({ ...prev, [orderId]: [] }));
+    const nextItems = await orderService.getItemsByOrder(orderId);
+    setOrderItems((prev) => ({ ...prev, [orderId]: nextItems }));
+  };
 
   const userOrders = orders.sort(
   (a, b) =>
@@ -139,6 +152,77 @@ const CustomerOrders = () => {
 
   const getAddress = (addressId: string | null) => (addressId ? addresses[addressId] : undefined);
   const getMessages = (orderId: string) => messagesByOrder[orderId] || [];
+  const canModifyOrder = (status: OrderStatus) => status === 'ordered' || status === 'packed';
+
+  const saveInstructions = async (orderId: string) => {
+    setActionOrderId(orderId);
+    try {
+      await orderService.updateInstructions(orderId, draftInstructions[orderId] || '');
+      setOrders((prev) =>
+        prev.map((order) =>
+          order.id === orderId ? { ...order, instructions: draftInstructions[orderId] || '' } : order
+        )
+      );
+      toast.success('Order instructions updated');
+    } catch (error) {
+      console.error(error);
+      toast.error('Failed to update instructions');
+    } finally {
+      setActionOrderId(null);
+    }
+  };
+
+  const updateItemQuantity = async (orderId: string, itemId: string, quantity: number) => {
+    setActionOrderId(orderId);
+    try {
+      await orderService.updateItemQuantity(itemId, quantity);
+      await refreshOrderItems(orderId);
+      toast.success(quantity <= 0 ? 'Item removed' : 'Quantity updated');
+    } catch (error) {
+      console.error(error);
+      toast.error('Failed to update order');
+    } finally {
+      setActionOrderId(null);
+    }
+  };
+
+  const addProductToOrder = async (orderId: string) => {
+    const productId = addProductByOrder[orderId];
+    const quantity = addQuantityByOrder[orderId] || 1;
+
+    if (!productId) {
+      toast.error('Select a product to add');
+      return;
+    }
+
+    setActionOrderId(orderId);
+    try {
+      await orderService.addItem(orderId, productId, quantity);
+      await refreshOrderItems(orderId);
+      setAddProductByOrder((prev) => ({ ...prev, [orderId]: '' }));
+      setAddQuantityByOrder((prev) => ({ ...prev, [orderId]: 1 }));
+      toast.success('Product added to order');
+    } catch (error) {
+      console.error(error);
+      toast.error('Failed to add product');
+    } finally {
+      setActionOrderId(null);
+    }
+  };
+
+  const deleteOrder = async (orderId: string) => {
+    setActionOrderId(orderId);
+    try {
+      await orderService.remove(orderId);
+      setOrders((prev) => prev.filter((order) => order.id !== orderId));
+      toast.success('Order deleted');
+    } catch (error) {
+      console.error(error);
+      toast.error('Failed to delete order');
+    } finally {
+      setActionOrderId(null);
+    }
+  };
 
   const sendMessage = async (orderId: string) => {
     if (!user) return;
@@ -207,6 +291,7 @@ const CustomerOrders = () => {
             const items = getOrderItems(order.id);
             const address = getAddress(order.addressId);
             const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
+            const isEditable = canModifyOrder(order.status);
 
             return (
               <Card key={order.id}>
@@ -241,37 +326,61 @@ const CustomerOrders = () => {
                   </CollapsibleTrigger>
                   
                   <CollapsibleContent>
-                    <CardContent className="pt-0">
+                    <CardContent className="min-w-0 space-y-4 overflow-hidden pt-0">
                       {/* Status Timeline */}
-                      <div className="mb-6 overflow-x-auto py-2">
-                        <div className="flex min-w-max items-center justify-between gap-2 px-2">
+                      <div className="grid grid-cols-2 gap-2 sm:hidden">
                         {(['ordered', 'packed', 'dispatched', 'in_transit', 'delivered'] as OrderStatus[]).map((status, index, arr) => {
                           const statusIndex = arr.indexOf(order.status);
                           const isCompleted = index <= statusIndex;
                           const isCurrent = index === statusIndex;
-                          
+
                           return (
-                            <div key={status} className="flex items-center">
-                              <div className="flex flex-col items-center">
-                                <div className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium ${
-                                  isCompleted 
-                                    ? 'bg-success text-success-foreground' 
-                                    : 'bg-secondary text-secondary-foreground'
-                                } ${isCurrent ? 'ring-2 ring-success ring-offset-2 ring-offset-background' : ''}`}>
+                            <div
+                              key={status}
+                              className={`rounded-xl border p-3 ${
+                                isCompleted ? 'border-primary/25 bg-primary/10' : 'border-border bg-muted/60'
+                              } ${isCurrent ? 'ring-2 ring-primary/20' : ''}`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
+                                  isCompleted ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground'
+                                }`}>
                                   {index + 1}
                                 </div>
-                                <span className={`text-xs mt-1 ${isCompleted ? 'text-foreground' : 'text-secondary-foreground'}`}>
+                                <span className={`text-xs font-medium ${isCompleted ? 'text-foreground' : 'text-secondary-foreground'}`}>
                                   {statusLabels[status]}
                                 </span>
                               </div>
-                              {index < arr.length - 1 && (
-                                <div className={`h-0.5 w-8 mx-1 ${
-                                  index < statusIndex ? 'bg-success' : 'bg-secondary'
-                                }`} />
-                              )}
                             </div>
                           );
                         })}
+                      </div>
+
+                      <div className="hidden overflow-x-auto py-2 sm:block">
+                        <div className="flex min-w-max items-center gap-2 px-2">
+                          {(['ordered', 'packed', 'dispatched', 'in_transit', 'delivered'] as OrderStatus[]).map((status, index, arr) => {
+                            const statusIndex = arr.indexOf(order.status);
+                            const isCompleted = index <= statusIndex;
+                            const isCurrent = index === statusIndex;
+
+                            return (
+                              <div key={status} className="flex items-center">
+                                <div className="flex flex-col items-center">
+                                  <div className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium ${
+                                    isCompleted ? 'bg-success text-success-foreground' : 'bg-secondary text-secondary-foreground'
+                                  } ${isCurrent ? 'ring-2 ring-success ring-offset-2 ring-offset-background' : ''}`}>
+                                    {index + 1}
+                                  </div>
+                                  <span className={`mt-1 text-[11px] ${isCompleted ? 'text-foreground' : 'text-secondary-foreground'}`}>
+                                    {statusLabels[status]}
+                                  </span>
+                                </div>
+                                {index < arr.length - 1 && (
+                                  <div className={`h-0.5 w-8 mx-1 ${index < statusIndex ? 'bg-success' : 'bg-secondary'}`} />
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
 
@@ -295,9 +404,63 @@ const CustomerOrders = () => {
                         </div>
                       )}
 
+                      <div className="mb-4 rounded-lg border border-border p-3">
+                        <div className="mb-2 flex items-center justify-between gap-3">
+                          <div>
+                            <p className="text-sm font-medium">Order Instructions</p>
+                            <p className="text-xs text-muted-foreground">
+                              {isEditable ? 'You can update these notes until the order is dispatched.' : 'Instructions are locked after dispatch.'}
+                            </p>
+                          </div>
+                          {!isEditable && (
+                            <Badge variant="secondary">Locked</Badge>
+                          )}
+                        </div>
+                        {isEditable ? (
+                          <div className="space-y-2">
+                            <Textarea
+                              placeholder="Add notes for this order..."
+                              value={draftInstructions[order.id] ?? order.instructions ?? ''}
+                              onChange={(e) =>
+                                setDraftInstructions((prev) => ({ ...prev, [order.id]: e.target.value }))
+                              }
+                              rows={3}
+                            />
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={() => saveInstructions(order.id)}
+                              disabled={actionOrderId === order.id}
+                            >
+                              <Save className="h-4 w-4" />
+                              Save Instructions
+                            </Button>
+                          </div>
+                        ) : (
+                          <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                            {order.instructions || 'No instructions added.'}
+                          </p>
+                        )}
+                      </div>
+
                       {/* Order Items */}
                       <div className="space-y-3">
-                        <h4 className="text-sm font-medium">Order Items</h4>
+                        <div className="flex items-center justify-between gap-3">
+                          <h4 className="text-sm font-medium">Order Items</h4>
+                          {isEditable && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="border-destructive/30 text-destructive hover:border-destructive/50 hover:bg-destructive/5 hover:text-destructive"
+                              onClick={() => deleteOrder(order.id)}
+                              disabled={actionOrderId === order.id}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              Delete Order
+                            </Button>
+                          )}
+                        </div>
                         {items.map((item) => (
                           <div key={item.id} className="flex gap-3 p-3 rounded-lg border border-border">
                             <div className="w-16 h-16 rounded-lg overflow-hidden bg-muted flex-shrink-0">
@@ -311,10 +474,101 @@ const CustomerOrders = () => {
                             </div>
                             <div className="flex-1">
                               <p className="font-medium">{item.product?.name || 'Unknown Product'}</p>
-                              <p className="text-sm text-muted-foreground">Quantity: {item.quantity}</p>
+                              {isEditable ? (
+                                <div className="mt-2 flex items-center gap-2">
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => updateItemQuantity(order.id, item.id, item.quantity - 1)}
+                                    disabled={actionOrderId === order.id}
+                                  >
+                                    <Minus className="h-3.5 w-3.5" />
+                                  </Button>
+                                  <Input
+                                    type="number"
+                                    min="0"
+                                    value={item.quantity}
+                                    onChange={(e) =>
+                                      updateItemQuantity(order.id, item.id, parseInt(e.target.value, 10) || 0)
+                                    }
+                                    className="h-8 w-16 text-center"
+                                    disabled={actionOrderId === order.id}
+                                  />
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => updateItemQuantity(order.id, item.id, item.quantity + 1)}
+                                    disabled={actionOrderId === order.id}
+                                  >
+                                    <Plus className="h-3.5 w-3.5" />
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                    onClick={() => updateItemQuantity(order.id, item.id, 0)}
+                                    disabled={actionOrderId === order.id}
+                                  >
+                                    Remove
+                                  </Button>
+                                </div>
+                              ) : (
+                                <p className="text-sm text-muted-foreground">Quantity: {item.quantity}</p>
+                              )}
                             </div>
                           </div>
                         ))}
+
+                        {isEditable && (
+                          <div className="rounded-lg border border-dashed border-border p-3">
+                            <p className="mb-3 text-sm font-medium">Add another product</p>
+                            <div className="grid gap-2 sm:grid-cols-[1fr_90px_auto]">
+                              <Select
+                                value={addProductByOrder[order.id] || ''}
+                                onValueChange={(value) =>
+                                  setAddProductByOrder((prev) => ({ ...prev, [order.id]: value }))
+                                }
+                              >
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select product" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {Object.values(products)
+                                    .filter((product: any) => product?.isActive)
+                                    .map((product: any) => (
+                                      <SelectItem key={product.id} value={product.id}>
+                                        {product.name}
+                                      </SelectItem>
+                                    ))}
+                                </SelectContent>
+                              </Select>
+                              <Input
+                                type="number"
+                                min="1"
+                                value={addQuantityByOrder[order.id] || 1}
+                                onChange={(e) =>
+                                  setAddQuantityByOrder((prev) => ({
+                                    ...prev,
+                                    [order.id]: Math.max(1, parseInt(e.target.value, 10) || 1),
+                                  }))
+                                }
+                              />
+                              <Button
+                                type="button"
+                                onClick={() => addProductToOrder(order.id)}
+                                disabled={actionOrderId === order.id}
+                              >
+                                <Plus className="h-4 w-4" />
+                                Add
+                              </Button>
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       <div className="mt-6 space-y-3 rounded-lg border border-border p-4">

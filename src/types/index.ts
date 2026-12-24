@@ -27,6 +27,7 @@ export interface Product {
   name: string;
   description: string;
   imageUrl: string;
+  imageUrls: string[];
   isActive: boolean;
   createdAt: string;
 }
@@ -38,6 +39,7 @@ export interface Order {
   userId: string;
   addressId: string | null;
   status: OrderStatus;
+  instructions?: string;
   comment?: string;
   createdAt: string;
   user?: User;

@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ADDRESS_REQUIRED } from '@/lib/appConfig';
-import { Package, ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Package } from 'lucide-react';
 import { toast } from 'sonner';
 
 const Signup = () => {
@@ -17,7 +17,7 @@ const Signup = () => {
     phone: (location.state as any)?.phone || '',
     address: '',
   });
-  const { signup, isLoading } = useAuth();
+  const { signup, isSubmitting } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -102,8 +102,8 @@ const Signup = () => {
                 </div>
               )}
               
-              <Button type="submit" className="w-full" size="lg" disabled={isLoading}>
-                {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+              <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 Create Account
               </Button>
               

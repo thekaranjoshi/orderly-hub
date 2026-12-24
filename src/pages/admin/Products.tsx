@@ -21,8 +21,24 @@ import { Plus, Pencil, Trash2, Search, Package } from 'lucide-react';
 import { toast } from 'sonner';
 import { optimizeProductImage } from '@/lib/imageUtils';
 import { ProductImage } from '@/components/ProductImage';
+import { ProductImageCarousel } from '@/components/ProductImageCarousel';
 import { ProductGridSkeleton } from '@/components/ProductGridSkeleton';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+
+  if (error && typeof error === 'object' && 'message' in error) {
+    const message = (error as { message?: unknown }).message;
+    if (typeof message === 'string' && message.trim()) {
+      return message;
+    }
+  }
+
+  return fallback;
+};
 
 const AdminProducts = () => {
   const [search, setSearch] = useState('');
@@ -32,10 +48,11 @@ const AdminProducts = () => {
     name: '',
     description: '',
     imageUrl: '',
+    imageUrls: [] as string[],
     isActive: true,
   });
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreviewUrl, setImagePreviewUrl] = useState('');
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [imagePreviewUrls, setImagePreviewUrls] = useState<string[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [actionProductId, setActionProductId] = useState<string | null>(null);
   const queryClient = useQueryClient();
@@ -63,9 +80,9 @@ const AdminProducts = () => {
   }, [isError]);
 
   const resetForm = () => {
-    setFormData({ name: '', description: '', imageUrl: '', isActive: true });
-    setImageFile(null);
-    setImagePreviewUrl('');
+    setFormData({ name: '', description: '', imageUrl: '', imageUrls: [], isActive: true });
+    setImageFiles([]);
+    setImagePreviewUrls([]);
     setEditingProduct(null);
     setIsDialogOpen(false);
   };
@@ -80,24 +97,30 @@ const AdminProducts = () => {
 
     setIsSaving(true);
 
-    try {
-      let finalImageUrl = formData.imageUrl;
+    let uploadedImageUrls: string[] = [];
 
-      if (imageFile) {
-        const optimizedFile = await optimizeProductImage(imageFile);
-        finalImageUrl = await productService.uploadImage(optimizedFile);
+    try {
+      let finalImageUrls = formData.imageUrls.length ? formData.imageUrls : formData.imageUrl ? [formData.imageUrl] : [];
+
+      if (imageFiles.length) {
+        const optimizedFiles = await Promise.all(imageFiles.map((file) => optimizeProductImage(file)));
+        uploadedImageUrls = await Promise.all(optimizedFiles.map((file) => productService.uploadImage(file)));
+        finalImageUrls = uploadedImageUrls;
       }
 
       if (editingProduct) {
         await productService.update(editingProduct.id, {
           name: formData.name,
           description: formData.description,
-          imageUrl: finalImageUrl,
+          imageUrl: finalImageUrls[0] || '',
+          imageUrls: finalImageUrls,
           isActive: formData.isActive,
         });
 
-        if (imageFile && editingProduct.imageUrl && editingProduct.imageUrl !== finalImageUrl) {
-          await productService.deleteImageByUrl(editingProduct.imageUrl);
+        if (imageFiles.length) {
+          const removedImages = (editingProduct.imageUrls?.length ? editingProduct.imageUrls : [editingProduct.imageUrl])
+            .filter((imageUrl) => imageUrl && !finalImageUrls.includes(imageUrl));
+          await Promise.all(removedImages.map((imageUrl) => productService.deleteImageByUrl(imageUrl)));
         }
 
         toast.success('Product updated successfully');
@@ -105,7 +128,8 @@ const AdminProducts = () => {
         await productService.create({
           name: formData.name,
           description: formData.description,
-          imageUrl: finalImageUrl,
+          imageUrl: finalImageUrls[0] || '',
+          imageUrls: finalImageUrls,
           isActive: formData.isActive,
         });
         toast.success('Product added successfully');
@@ -114,8 +138,12 @@ const AdminProducts = () => {
       await refetchProducts();
       await queryClient.invalidateQueries({ queryKey: ['products', 'active'] });
       resetForm();
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to save product';
+    } catch (error: unknown) {
+      if (uploadedImageUrls.length) {
+        await Promise.allSettled(uploadedImageUrls.map((imageUrl) => productService.deleteImageByUrl(imageUrl)));
+      }
+
+      const message = getErrorMessage(error, 'Failed to save product');
       toast.error(message);
     } finally {
       setIsSaving(false);
@@ -128,10 +156,11 @@ const AdminProducts = () => {
       name: product.name,
       description: product.description,
       imageUrl: product.imageUrl,
+      imageUrls: product.imageUrls || (product.imageUrl ? [product.imageUrl] : []),
       isActive: product.isActive,
     });
-    setImageFile(null);
-    setImagePreviewUrl(product.imageUrl || '');
+    setImageFiles([]);
+    setImagePreviewUrls(product.imageUrls?.length ? product.imageUrls : product.imageUrl ? [product.imageUrl] : []);
     setIsDialogOpen(true);
   };
 
@@ -217,40 +246,53 @@ const AdminProducts = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="imageFile">Product Image</Label>
+                  <Label htmlFor="imageFile">Product Images</Label>
                   <Input
                     id="imageFile"
                     type="file"
                     accept="image/*"
+                    multiple
                     onChange={(e) => {
-                      const file = e.target.files?.[0] || null;
+                      const files = Array.from(e.target.files || []);
 
-                      if (!file) {
-                        setImageFile(null);
-                        setImagePreviewUrl(formData.imageUrl || '');
+                      if (!files.length) {
+                        setImageFiles([]);
+                        setImagePreviewUrls(formData.imageUrls.length ? formData.imageUrls : formData.imageUrl ? [formData.imageUrl] : []);
                         return;
                       }
 
-                      if (file.size > 1024 * 1024) {
-                        toast.error('Product image must be 1 MB or smaller');
+                      if (files.length > 5) {
+                        toast.error('You can upload up to 5 product images');
                         e.currentTarget.value = '';
                         return;
                       }
 
-                      setImageFile(file);
-                      setImagePreviewUrl(URL.createObjectURL(file));
+                      const oversizedFile = files.find((file) => file.size > 1024 * 1024);
+                      if (oversizedFile) {
+                        toast.error('Each product image must be 1 MB or smaller');
+                        e.currentTarget.value = '';
+                        return;
+                      }
+
+                      setImageFiles(files);
+                      setImagePreviewUrls(files.map((file) => URL.createObjectURL(file)));
                     }}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Max size: 1 MB. Images are optimized before upload.
+                    Up to 5 images. Max size: 1 MB each. Images are optimized before upload.
                   </p>
-                  {imagePreviewUrl && (
-                    <ProductImage
-                      src={imagePreviewUrl}
-                      alt="Preview"
-                      className="h-24 w-24 rounded border border-border"
-                      imageClassName="h-full w-full object-cover"
-                    />
+                  {imagePreviewUrls.length > 0 && (
+                    <div className="grid grid-cols-3 gap-2">
+                      {imagePreviewUrls.map((imageUrl, index) => (
+                        <ProductImage
+                          key={`${imageUrl}-${index}`}
+                          src={imageUrl}
+                          alt={`Preview ${index + 1}`}
+                          className="aspect-square rounded border border-border"
+                          imageClassName="h-full w-full object-cover"
+                        />
+                      ))}
+                    </div>
                   )}
                 </div>
                 <div className="flex items-center justify-between">
@@ -296,11 +338,12 @@ const AdminProducts = () => {
             {filteredProducts.map((product) => (
               <Card key={product.id} className={`overflow-hidden border-border/80 shadow-sm ${!product.isActive ? 'opacity-70' : ''}`}>
                 <div className="relative aspect-[4/3] overflow-hidden bg-muted sm:aspect-square">
-                  <ProductImage
-                    src={product.imageUrl}
+                  <ProductImageCarousel
+                    imageUrls={product.imageUrls}
+                    fallbackUrl={product.imageUrl}
                     alt={product.name}
                     className="h-full w-full"
-                    imageClassName="h-full w-full object-cover"
+                    imageClassName="transition-transform duration-300 group-hover:scale-105"
                   />
                   <Badge
                     variant={product.isActive ? 'default' : 'secondary'}

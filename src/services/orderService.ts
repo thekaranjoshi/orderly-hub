@@ -6,6 +6,7 @@ export const orderService = {
   create: async (payload: {
   userId: string;
   addressId?: string | null;
+  instructions?: string;
   items: { productId: string; quantity: number }[];
 }) => {
   // 1. Create order
@@ -15,6 +16,7 @@ export const orderService = {
       user_id: payload.userId,
       address_id: payload.addressId || null,
       status: 'ordered',
+      instructions: payload.instructions?.trim() || null,
     })
     .select()
     .single();
@@ -48,6 +50,7 @@ export const orderService = {
       userId: o.user_id,
       addressId: o.address_id || null,
       status: o.status,
+      instructions: o.instructions ?? '',
       comment: o.comment ?? '',
       createdAt: o.created_at,
     }));
@@ -67,6 +70,7 @@ export const orderService = {
     userId: o.user_id,
     addressId: o.address_id || null,
     status: o.status,
+    instructions: o.instructions ?? '',
     comment: o.comment ?? '',
     createdAt: o.created_at,
   }));
@@ -115,6 +119,100 @@ export const orderService = {
       .from('orders')
       .update({ comment: comment.trim() })
       .eq('id', orderId);
+
+    if (error) throw error;
+  },
+
+  updateInstructions: async (orderId: string, instructions: string) => {
+    const { error } = await supabase
+      .from('orders')
+      .update({ instructions: instructions.trim() || null })
+      .eq('id', orderId)
+      .in('status', ['ordered', 'packed']);
+
+    if (error) throw error;
+  },
+
+  updateItemQuantity: async (orderItemId: string, quantity: number) => {
+    const { data: item, error: itemError } = await supabase
+      .from('order_items')
+      .select('order_id')
+      .eq('id', orderItemId)
+      .single();
+
+    if (itemError) throw itemError;
+
+    const { data: order, error: orderError } = await supabase
+      .from('orders')
+      .select('status')
+      .eq('id', item.order_id)
+      .single();
+
+    if (orderError) throw orderError;
+    if (!['ordered', 'packed'].includes(order.status)) {
+      throw new Error('Order can no longer be modified');
+    }
+
+    if (quantity <= 0) {
+      const { error } = await supabase
+        .from('order_items')
+        .delete()
+        .eq('id', orderItemId);
+      if (error) throw error;
+      return;
+    }
+
+    const { error } = await supabase
+      .from('order_items')
+      .update({ quantity })
+      .eq('id', orderItemId);
+
+    if (error) throw error;
+  },
+
+  addItem: async (orderId: string, productId: string, quantity: number) => {
+    const { data: order, error: orderError } = await supabase
+      .from('orders')
+      .select('status')
+      .eq('id', orderId)
+      .single();
+
+    if (orderError) throw orderError;
+    if (!['ordered', 'packed'].includes(order.status)) {
+      throw new Error('Order can no longer be modified');
+    }
+
+    const { data: existing, error: existingError } = await supabase
+      .from('order_items')
+      .select('id, quantity')
+      .eq('order_id', orderId)
+      .eq('product_id', productId)
+      .maybeSingle();
+
+    if (existingError) throw existingError;
+
+    if (existing) {
+      await orderService.updateItemQuantity(existing.id, existing.quantity + quantity);
+      return;
+    }
+
+    const { error } = await supabase
+      .from('order_items')
+      .insert({
+        order_id: orderId,
+        product_id: productId,
+        quantity,
+      });
+
+    if (error) throw error;
+  },
+
+  remove: async (orderId: string) => {
+    const { error } = await supabase
+      .from('orders')
+      .delete()
+      .eq('id', orderId)
+      .in('status', ['ordered', 'packed']);
 
     if (error) throw error;
   },
