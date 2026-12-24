@@ -12,6 +12,20 @@ A responsive ordering app for a small business and its regular customers. It rep
 
 The demo holds sample data only and resets every night.
 
+## Screenshots
+
+| Product catalogue | Order tracking and chat |
+| --- | --- |
+| ![Product catalogue](docs/screenshots/products.png) | ![Order tracking](docs/screenshots/order-tracking.png) |
+
+| Admin dashboard | Admin order view |
+| --- | --- |
+| ![Admin dashboard](docs/screenshots/admin-dashboard.png) | ![Admin order view](docs/screenshots/admin-order.png) |
+
+On a phone:
+
+<img src="docs/screenshots/mobile.png" alt="My Orders on a phone" width="240">
+
 ## Features
 
 - **Customer:** product catalogue with photo galleries, cart, checkout with saved addresses and order notes, order history, changes or cancellation before dispatch, chat on each order
