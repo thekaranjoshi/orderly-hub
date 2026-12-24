@@ -337,7 +337,7 @@ const AdminCustomers = () => {
                         <CardTitle className="truncate text-base">{customer.name}</CardTitle>
                         <Badge variant="secondary" className="mt-1">
                           <Package className="mr-1 h-3 w-3" />
-                          {orderCount} orders
+                          {orderCount} {orderCount === 1 ? 'order' : 'orders'}
                         </Badge>
                       </div>
                     </div>

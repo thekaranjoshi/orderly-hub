@@ -43,7 +43,7 @@ const Cart = () => {
       <main className="container py-6 sm:py-8">
         <div className="mb-6 sm:mb-8">
           <h1 className="text-2xl font-bold text-foreground sm:text-3xl mb-2">Shopping Cart</h1>
-          <p className="text-muted-foreground">{totalItems} items in your cart</p>
+          <p className="text-muted-foreground">{totalItems} {totalItems === 1 ? 'item' : 'items'} in your cart</p>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-3 lg:gap-8">

@@ -59,7 +59,7 @@ const Login = () => {
 
       await authService.sendOtp(nextPhone);
       setStep('otp');
-      toast.success('OTP sent to your phone');
+      toast.success(authService.isDemoMode() ? `Demo mode: enter OTP ${DEMO_OTP}` : 'OTP sent to your phone');
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to continue';
       toast.error(message);
@@ -92,7 +92,9 @@ const Login = () => {
             <CardDescription>
               {step === 'phone'
                 ? 'Enter your phone number to continue'
-                : 'Enter the OTP sent to your phone'}
+                : authService.isDemoMode()
+                  ? 'Enter the demo OTP (no SMS is sent)'
+                  : 'Enter the OTP sent to your phone'}
             </CardDescription>
           </CardHeader>
           <CardContent>

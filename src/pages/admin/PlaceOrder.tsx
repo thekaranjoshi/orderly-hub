@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { customerService } from '@/services/customerService';
@@ -43,9 +43,9 @@ const AdminPlaceOrder = () => {
   const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
   const [customerSearch, setCustomerSearch] = useState('');
   const [customerOptions, setCustomerOptions] = useState<CustomerSummary[]>([]);
-  const [customerOffset, setCustomerOffset] = useState(0);
-  const [customerHasMore, setCustomerHasMore] = useState(true);
   const [loadingCustomers, setLoadingCustomers] = useState(false);
+  // Paging progress lives in a ref so that loading a page does not trigger another load.
+  const customerPage = useRef({ offset: 0, hasMore: true, loading: false, request: 0 });
   const [newCustomer, setNewCustomer] = useState({
     name: '',
     phone: '',
@@ -75,23 +75,27 @@ const AdminPlaceOrder = () => {
     setSelectedAddress('');
   }, [selectedCustomer]);
 
-  const loadCustomers = useCallback(async (options?: { reset?: boolean; search?: string }) => {
-    const reset = options?.reset ?? false;
-    const search = options?.search ?? customerSearch;
-    const nextOffset = reset ? 0 : customerOffset;
+  const loadCustomers = useCallback(async (search: string, reset: boolean) => {
+    const page = customerPage.current;
 
-    if (loadingCustomers || (!reset && !customerHasMore)) {
+    if (!reset && (page.loading || !page.hasMore)) {
       return;
     }
 
+    const request = ++page.request;
+    const offset = reset ? 0 : page.offset;
+    page.loading = true;
     setLoadingCustomers(true);
 
     try {
       const response = await customerService.listCustomersPage({
         limit: PAGE_SIZE,
-        offset: nextOffset,
+        offset,
         search,
       });
+
+      // A newer search has started since, so these results are out of date.
+      if (request !== page.request) return;
 
       setCustomerOptions((prev) => {
         if (reset) {
@@ -101,22 +105,25 @@ const AdminPlaceOrder = () => {
         const existingIds = new Set(prev.map((customer) => customer.id));
         return [...prev, ...response.data.filter((customer) => !existingIds.has(customer.id))];
       });
-      setCustomerOffset(nextOffset + response.data.length);
-      setCustomerHasMore(nextOffset + response.data.length < response.count);
+      page.offset = offset + response.data.length;
+      page.hasMore = page.offset < response.count;
     } catch (error) {
       console.error(error);
       toast.error('Failed to load customers');
     } finally {
-      setLoadingCustomers(false);
+      if (request === page.request) {
+        page.loading = false;
+        setLoadingCustomers(false);
+      }
     }
-  }, [customerHasMore, customerOffset, customerSearch, loadingCustomers]);
+  }, []);
 
   useEffect(() => {
     if (!customerPickerOpen) {
       return;
     }
 
-    void loadCustomers({ reset: true, search: customerSearch });
+    void loadCustomers(customerSearch, true);
   }, [customerPickerOpen, customerSearch, loadCustomers]);
 
   const filteredProducts = useMemo(
@@ -223,7 +230,7 @@ const AdminPlaceOrder = () => {
     const distanceFromBottom = target.scrollHeight - target.scrollTop - target.clientHeight;
 
     if (distanceFromBottom < 40) {
-      void loadCustomers();
+      void loadCustomers(customerSearch, false);
     }
   };
 
@@ -272,11 +279,7 @@ const AdminPlaceOrder = () => {
                         <Input
                           placeholder="Search customer..."
                           value={customerSearch}
-                          onChange={(e) => {
-                            setCustomerSearch(e.target.value);
-                            setCustomerOffset(0);
-                            setCustomerHasMore(true);
-                          }}
+                          onChange={(e) => setCustomerSearch(e.target.value)}
                           className="pl-10"
                         />
                       </div>

@@ -205,7 +205,9 @@ const App = () => (
         <TooltipProvider>
           <Toaster />
           <Sonner />
-          <BrowserRouter>
+          {/* Page changes apply immediately, so state updates made just before navigating (clearing
+              the cart, logging out) can't redirect somewhere else first. */}
+          <BrowserRouter useTransitions={false}>
             <MetaManager />
             <AppRoutes />
           </BrowserRouter>

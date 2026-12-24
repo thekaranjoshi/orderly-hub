@@ -309,7 +309,7 @@ const AdminOrders = () => {
                             {format(new Date(order.createdAt), 'PPP')}
                           </div>
                           <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 px-3 py-2">
-                            <span className="text-sm text-muted-foreground">{totalItems} items</span>
+                            <span className="text-sm text-muted-foreground">{totalItems} {totalItems === 1 ? 'item' : 'items'}</span>
                             <Badge variant="outline" className={`shrink-0 capitalize ${statusColors[order.status]}`}>
                               {statusLabels[order.status]}
                             </Badge>
@@ -330,7 +330,7 @@ const AdminOrders = () => {
                                 {customer?.name || 'Unknown'}
                               </span>
                               <span>{format(new Date(order.createdAt), 'PPP')}</span>
-                              <span>{totalItems} items</span>
+                              <span>{totalItems} {totalItems === 1 ? 'item' : 'items'}</span>
                             </div>
                           </div>
                         </div>

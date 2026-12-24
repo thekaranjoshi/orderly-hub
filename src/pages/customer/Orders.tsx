@@ -309,7 +309,7 @@ const CustomerOrders = () => {
                               <Calendar className="h-3 w-3" />
                               {format(new Date(order.createdAt), 'PPP')}
                               <span>•</span>
-                              <span>{totalItems} items</span>
+                              <span>{totalItems} {totalItems === 1 ? 'item' : 'items'}</span>
                             </div>
                           </div>
                         </div>
