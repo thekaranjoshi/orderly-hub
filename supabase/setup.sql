@@ -337,6 +337,20 @@ begin
     ('b0000000-0000-4000-8000-000000000004', 'a0000000-0000-4000-8000-000000000005', 'Office', '21 Test Avenue, Demo City 000004', true),
     ('b0000000-0000-4000-8000-000000000005', 'a0000000-0000-4000-8000-000000000006', 'Studio', '3 Mockup Square, Demo City 000005', true);
 
+  -- More customers, so the list on Place Order is long enough to scroll.
+  with added as (
+    insert into public.profiles (name, phone, role, created_at)
+    select t.first_name || ' Sample', (1000000006 + t.n)::text, 'customer', now() - make_interval(days => t.n::int)
+    from unnest(array[
+      'Amit', 'Bhavna', 'Chirag', 'Deepa', 'Esha', 'Farhan', 'Gauri', 'Harsh', 'Isha', 'Jay',
+      'Kiran', 'Lata', 'Manav', 'Nisha', 'Om', 'Pooja', 'Rahul', 'Sneha', 'Tarun', 'Urvi',
+      'Vikram', 'Yash', 'Zoya', 'Anita', 'Mohit'
+    ]) with ordinality as t(first_name, n)
+    returning id, phone
+  )
+  insert into public.addresses (user_id, label, address_text, is_default)
+  select id, 'Office', right(phone, 2)::int || ' Sample Park, Demo City', true from added;
+
   insert into public.products (id, name, description, image_url, is_active, created_at) values
     ('c0000000-0000-4000-8000-000000000001', 'Ruled Notebook A5',   '200 ruled pages with a sturdy cover. Pack of 5.',       '/demo/notebook.svg',  true, now() - interval '1 day'),
     ('c0000000-0000-4000-8000-000000000002', 'Gel Pen Set',         'Smooth 0.5 mm gel pens in blue and black. Box of 20.',  '/demo/pens.svg',      true, now() - interval '2 days'),
