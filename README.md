@@ -60,6 +60,18 @@ npm run dev
 
 It runs at http://localhost:8080.
 
+## Tests
+
+```sh
+npm test
+npm run typecheck
+```
+
+- **Database rules:** runs [supabase/setup.sql](supabase/setup.sql) in an in-memory Postgres ([PGlite](https://pglite.dev/)) and checks what a visitor, customer, employee and admin can read and change. Supabase itself is replaced by small stand-ins, so no project or network is needed.
+- **App logic:** cart, order status steps, product photo checks, demo sign-in and order updates.
+
+GitHub Actions runs the type check, the tests and a build on every push.
+
 ## Hosting on Vercel
 
 Add the two `VITE_SUPABASE_*` variables and a long random `CRON_SECRET`. A daily cron job ([api/keep-supabase-active.ts](api/keep-supabase-active.ts)) makes a small database request, which helps keep a free Supabase project from pausing.

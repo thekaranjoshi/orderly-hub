@@ -18,6 +18,7 @@ drop function if exists public.current_profile_phone() cascade;
 drop function if exists public.claim_profile() cascade;
 drop function if exists public.reset_demo_data() cascade;
 drop function if exists public.unlink_on_phone_change() cascade;
+drop function if exists public.guard_customer_order_edit() cascade;
 
 -- ---------------------------------------------------------------- tables
 create table public.profiles (
@@ -222,6 +223,7 @@ create policy "orders_insert" on public.orders for insert to authenticated
     or (
       user_id = public.current_profile_id()
       and status = 'ordered'
+      and comment is null
       and (
         address_id is null
         or exists (select 1 from public.addresses a
@@ -236,8 +238,32 @@ create policy "orders_update" on public.orders for update to authenticated
   )
   with check (
     public.current_profile_role() in ('admin', 'employee')
-    or (user_id = public.current_profile_id() and status in ('ordered', 'packed'))
+    or (
+      user_id = public.current_profile_id()
+      and status in ('ordered', 'packed')
+      and (
+        address_id is null
+        or exists (select 1 from public.addresses a
+                    where a.id = address_id and a.user_id = public.current_profile_id())
+      )
+    )
   );
+
+-- A customer may edit an open order, but never its status or the staff comment.
+create function public.guard_customer_order_edit()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if public.current_profile_role() = 'customer'
+     and (new.status is distinct from old.status or new.comment is distinct from old.comment) then
+    raise exception 'Only staff can change the status or staff comment' using errcode = '42501';
+  end if;
+  return new;
+end
+$$;
+
+create trigger orders_customer_guard before update on public.orders
+  for each row execute function public.guard_customer_order_edit();
+
 create policy "orders_delete" on public.orders for delete to authenticated
   using (
     public.current_profile_role() = 'admin'
